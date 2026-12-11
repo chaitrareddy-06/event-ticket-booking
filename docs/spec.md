@@ -91,3 +91,4 @@ These are listed as future improvements in the README.
 - Emails are not case-sensitive: they are saved in lowercase, so a duplicate in different capitals returns 409.
 - Password must be at least 8 characters and at most 72 bytes (bcrypt limit), otherwise 422.
 - The register form shows the password rule before the user types.
+- Login returns access_token, token_type and the user role.
