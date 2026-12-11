@@ -86,3 +86,8 @@ If `min_price > max_price` or `date_from > date_to`: 400.
 ## 8. Out of scope (deliberately)
 Waitlist, payments, pagination, refresh tokens, email verification, seat maps, Docker.
 These are listed as future improvements in the README.
+## Registration details
+
+- Emails are not case-sensitive: they are saved in lowercase, so a duplicate in different capitals returns 409.
+- Password must be at least 8 characters and at most 72 bytes (bcrypt limit), otherwise 422.
+- The register form shows the password rule before the user types.
