@@ -102,3 +102,9 @@ These are listed as future improvements in the README.
 ## Future improvement (not built)
 
 - Seat types such as VIP: each event would have tiers with their own price and seat count, and a booking would pick one tier. Left out because the assignment defines one price and one seat count per event.
+
+## Event time and timezone
+
+- The API only accepts an event time that includes a timezone (for example Z or +05:30). Without one it returns 422 with a message saying the timezone is missing.
+- The admin form shows which timezone is being used before the time is picked, and adds it automatically.
+- Users never see only a status code; the frontend shows a plain-language message.
