@@ -92,3 +92,13 @@ These are listed as future improvements in the README.
 - Password must be at least 8 characters and at most 72 bytes (bcrypt limit), otherwise 422.
 - The register form shows the password rule before the user types.
 - Login returns access_token, token_type and the user role.
+
+## Event input details
+
+- Ticket price is a whole number, 0 or more (0 means free), otherwise 422.
+- Code, name and venue cannot be blank or only spaces, otherwise 422.
+- A new event needs at least 1 seat, otherwise 422.
+
+## Future improvement (not built)
+
+- Seat types such as VIP: each event would have tiers with their own price and seat count, and a booking would pick one tier. Left out because the assignment defines one price and one seat count per event.
