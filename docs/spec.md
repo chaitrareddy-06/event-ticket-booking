@@ -108,3 +108,9 @@ These are listed as future improvements in the README.
 - The API only accepts an event time that includes a timezone (for example Z or +05:30). Without one it returns 422 with a message saying the timezone is missing.
 - The admin form shows which timezone is being used before the time is picked, and adds it automatically.
 - Users never see only a status code; the frontend shows a plain-language message.
+
+## Listing and editing events
+
+- The event list shows upcoming events only, soonest first.
+- An event that has already started cannot be edited (400). This stops a finished event from being moved into the future.
+- PUT sends all event details except seats. A seat count sent with PUT is ignored.
