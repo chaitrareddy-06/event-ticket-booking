@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app import auth_service
 from app.database import get_db
-from app.schemas import RegisterRequest, UserResponse
+from app.schemas import LoginRequest, RegisterRequest, TokenResponse, UserResponse
 
 router = APIRouter(prefix="/api/auth")
 
@@ -14,3 +14,12 @@ def register(request: RegisterRequest, db: Session = Depends(get_db)):
         return auth_service.register_user(db, request.email, request.password)
     except auth_service.EmailAlreadyRegistered:
         raise HTTPException(409, "Email is already registered")
+
+
+@router.post("/login", response_model=TokenResponse)
+def login(request: LoginRequest, db: Session = Depends(get_db)):
+    try:
+        user = auth_service.authenticate_user(db, request.email, request.password)
+    except auth_service.WrongCredentials:
+        raise HTTPException(401, "Wrong email or password")
+    return TokenResponse(access_token=auth_service.create_token(user), role=user.role)

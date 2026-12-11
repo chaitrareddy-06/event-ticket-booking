@@ -1,5 +1,8 @@
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+# bcrypt cannot handle longer passwords.
+MAX_PASSWORD_BYTES = 72
+
 
 class RegisterRequest(BaseModel):
     # There is no role field, so a role sent by the client is ignored.
@@ -14,10 +17,20 @@ class RegisterRequest(BaseModel):
     @field_validator("password")
     @classmethod
     def password_fits_bcrypt(cls, password: str) -> str:
-        # bcrypt only accepts 72 bytes, and some characters use more than one.
-        if len(password.encode()) > 72:
+        # Some characters use more than one byte, so count bytes, not characters.
+        if len(password.encode()) > MAX_PASSWORD_BYTES:
             raise ValueError("Password must be at most 72 bytes")
         return password
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+    @field_validator("email")
+    @classmethod
+    def lowercase_email(cls, email: str) -> str:
+        return email.lower()
 
 
 class UserResponse(BaseModel):
@@ -26,4 +39,10 @@ class UserResponse(BaseModel):
 
     id: int
     email: str
+    role: str
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
     role: str

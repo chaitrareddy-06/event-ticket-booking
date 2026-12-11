@@ -1,3 +1,8 @@
+import os
+
+# Tests use their own secret, so they run without a .env file.
+os.environ.setdefault("SECRET_KEY", "test-only-secret-key-at-least-32-bytes")
+
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -23,3 +28,4 @@ def test_database(tmp_path):
     yield
     app.dependency_overrides.clear()
     engine.dispose()
+
