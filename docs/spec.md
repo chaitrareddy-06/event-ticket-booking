@@ -1,0 +1,88 @@
+# Specification: Event Ticket Booking System
+
+## 1. Purpose
+Users browse upcoming events and book tickets. Admins manage events and seats.
+The backend enforces all business rules; the frontend only displays and sends requests.
+
+## 2. Users
+- **User**: registers, logs in, searches events, books tickets, views and cancels own bookings.
+- **Admin**: everything a user can do, plus create/update/delete events and add seats.
+
+## 3. Tech choices
+- Backend: Python, FastAPI, SQLite (file-based), SQLAlchemy, pytest
+- Auth: JWT (60 min expiry), passwords hashed with bcrypt
+- Frontend: React (Vite), Tailwind CSS
+
+## 4. Data
+**User**: id, email (unique), password_hash, role (`user` or `admin`)
+**Event**: id, code (unique), name, venue, category, starts_at (UTC), price (whole rupees), seats_available
+**Booking**: id, user_id, event_id, tickets, total_price, booked_at, status (`confirmed` or `cancelled`)
+
+Categories allowed: `concert`, `conference`, `sports`, `theatre`.
+
+## 5. API
+All endpoints except register and login need a valid token (missing/invalid token = 401).
+Admin-only endpoints return 403 for normal users.
+
+| Method | Path | Who | Success |
+|---|---|---|---|
+| POST | /api/auth/register | anyone | 201 |
+| POST | /api/auth/login | anyone | 200 + token |
+| POST | /api/events | admin | 201 |
+| GET | /api/events | logged in | 200 (upcoming only) |
+| GET | /api/events/search | logged in | 200 (upcoming only) |
+| PUT | /api/events/{id} | admin | 200 |
+| DELETE | /api/events/{id} | admin | 204 |
+| POST | /api/events/{id}/book | logged in | 201 |
+| POST | /api/events/{id}/add-seats | admin | 200 |
+| GET | /api/bookings/me | logged in | 200 |
+| POST | /api/bookings/{id}/cancel | owner only | 200 |
+
+Search filters (all optional, can be combined): `name`, `venue` (case-insensitive partial match),
+`category` (exact), `date_from`, `date_to`, `min_price`, `max_price` (inclusive).
+If `min_price > max_price` or `date_from > date_to`: 400.
+
+## 6. Business rules
+
+### Auth
+- Register always creates a normal user. A `role` sent in the request is ignored.
+- First admin is created by a seed script using values from `.env`.
+- Duplicate email: 409. Password shorter than 8 characters: 422.
+- Wrong email or password: 401 (same message for both).
+
+### Events
+- Event code is trimmed and stored in uppercase. Codes must be unique (409 on create or update).
+  Updating an event with its own code is not a conflict.
+- An event cannot be created or updated with a date/time in the past (400).
+- PUT changes details only (code, name, venue, category, starts_at, price). It never changes seats.
+- Seats change only through booking, cancelling, and add-seats.
+- add-seats: `seats` must be a whole number of at least 1 (422).
+- Delete: rejected with 409 if the event has any bookings. Unknown id: 404.
+
+### Booking
+- `tickets` must be a whole number of at least 1. These are all invalid (422):
+  0, negative, 2.5, "2", null, missing, true.
+- `tickets` greater than seats available: 409. Seats do not change on any failed request.
+- Event that has already started (starts_at <= now): 400.
+- Seat decrease is done in one atomic database update
+  (`seats_available = seats_available - n WHERE seats_available >= n`)
+  inside the same transaction that creates the booking, so two people can never take the same seat.
+- Booking stores total_price = event price at that moment x tickets. Later price changes do not affect it.
+- Same user can book the same event more than once (separate bookings).
+
+### Cancellation
+- Booking not found: 404.
+- Not the owner (even an admin): 403.
+- Event already started: 400.
+- Already cancelled: 409.
+- Success: status becomes `cancelled`, tickets go back to seats_available, in one transaction.
+
+## 7. Frontend behaviour
+- Pages: Register, Login, Events (search and filters), My Bookings, Admin (events and seats).
+- Book button: ticket stepper with live total. Disabled when sold out or event started.
+- Cancel button: shown only for confirmed bookings of events that have not started.
+- Every API error is shown to the user as a clear message.
+
+## 8. Out of scope (deliberately)
+Waitlist, payments, pagination, refresh tokens, email verification, seat maps, Docker.
+These are listed as future improvements in the README.
