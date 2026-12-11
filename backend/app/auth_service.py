@@ -55,3 +55,9 @@ def password_matches(password: str, password_hash: str) -> bool:
 def create_token(user: User) -> str:
     expires_at = datetime.now(timezone.utc) + TOKEN_LIFETIME
     return jwt.encode({"sub": str(user.id), "exp": expires_at}, SECRET_KEY, algorithm="HS256")
+
+
+def read_token(token: str) -> int:
+    """Return the user id in the token. Raises if the token is fake or expired."""
+    payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+    return int(payload["sub"])

@@ -1,4 +1,15 @@
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from typing import Annotated, Literal
+
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    StrictInt,
+    StringConstraints,
+    field_validator,
+)
 
 # bcrypt cannot handle longer passwords.
 MAX_PASSWORD_BYTES = 72
@@ -46,3 +57,35 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     role: str
+
+
+# Spaces are trimmed first, so text made only of spaces counts as blank.
+RequiredText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+EventCode = Annotated[
+    str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=1)
+]
+
+
+class EventCreate(BaseModel):
+    code: EventCode
+    name: RequiredText
+    venue: RequiredText
+    category: Literal["concert", "conference", "sports", "theatre"]
+    # AwareDatetime rejects a time that has no timezone.
+    starts_at: AwareDatetime
+    # StrictInt rejects values like 99.5, "5" and true.
+    price: StrictInt = Field(ge=0)
+    seats_available: StrictInt = Field(ge=1)
+
+
+class EventResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    code: str
+    name: str
+    venue: str
+    category: str
+    starts_at: AwareDatetime
+    price: int
+    seats_available: int
