@@ -79,7 +79,14 @@ If `min_price > max_price` or `date_from > date_to`: 400.
 
 ## 7. Frontend behaviour
 - Pages: Register, Login, Events (search and filters), My Bookings, Admin (events and seats).
-- Book button: ticket stepper with live total. Disabled when sold out or event started.
+- Each event card has a ticket stepper (a minus button, the number and a plus button) and a Book button. The stepper starts at 1 and cannot go below 1 or above the seats available.
+- Under the stepper the card shows the live total (the price times the tickets), written like the price on the card, so Free when the total is 0.
+- If the event is sold out, the stepper is hidden, Book is disabled and the card says Sold out. If the event has already started, the stepper is hidden, Book is disabled and the card says: This event has already started.
+- While a booking is being sent, Book is disabled, so a double click cannot book twice.
+- After a successful booking, the card shows a green message with the number of tickets, the total and the seats left (for example: Booked 2 tickets. Total: ₹3,000. 18 seats left. Or: Booked 1 ticket. Total: Free. 1 seat left.), the stepper goes back to 1, and the seats left on the card are updated.
+- If a booking fails, the plain message from the backend (for example: Not enough seats available) shows in red on that card, and nothing else changes.
+- If the login has expired while booking, the same rule as for the events list applies: the log in page with the message Please log in again.
+- On the logged-in pages the top bar has a My Bookings button at the top right, next to Log out. It opens the My Bookings page (built after booking).
 - Cancel button: shown only for confirmed bookings of events that have not started.
 - Every API error is shown to the user as a clear message.
 
