@@ -1,9 +1,9 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import { Link } from "react-router-dom";
 import { isLoggedIn, logout } from "./api.js";
 import Decorations from "./Decorations.jsx";
-import EventList from "./EventList.jsx";
+import NavBar from "./NavBar.jsx";
 import Reveal from "./Reveal.jsx";
-import SearchBar from "./SearchBar.jsx";
 import Welcome from "./Welcome.jsx";
 
 const CATEGORIES = [
@@ -13,15 +13,9 @@ const CATEGORIES = [
   { id: "theatre", title: "Theatre & Comedy", line: "Stage shows and big laughs." },
 ];
 
-// One shared empty search, so the list does not reload when nothing has changed.
-const NO_FILTERS = {};
-
+/** Visitors see the welcome page. After log in, the four category cards and a button to all events. */
 export default function Home() {
   const [loggedIn, setLoggedIn] = useState(isLoggedIn);
-  // null means all categories.
-  const [category, setCategory] = useState(null);
-  // The search boxes, as they were when Search was pressed.
-  const [filters, setFilters] = useState(NO_FILTERS);
 
   if (!loggedIn) return <Welcome />;
 
@@ -30,30 +24,10 @@ export default function Home() {
     setLoggedIn(false);
   }
 
-  // Clicking the chosen card again shows all events.
-  function toggleCategory(id) {
-    setCategory(category === id ? null : id);
-  }
-
-  // Clear filters empties the boxes and shows all categories again.
-  function clearFilters() {
-    setFilters(NO_FILTERS);
-    setCategory(null);
-  }
-
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pb-16">
       <Decorations />
-
-      <nav className="relative mx-auto flex max-w-6xl items-center justify-between pt-24">
-        <span className="brand text-3xl">Sandadi</span>
-        <button
-          onClick={handleLogout}
-          className="rounded-full border border-white px-6 py-2 transition hover:bg-white/15"
-        >
-          Log out
-        </button>
-      </nav>
+      <NavBar onLogout={handleLogout} />
 
       <h1 className="py-10 text-center text-3xl font-bold">What are you in the mood for?</h1>
 
@@ -61,13 +35,10 @@ export default function Home() {
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {CATEGORIES.map((item) => (
             <Reveal key={item.id}>
-              <button
-                type="button"
-                aria-pressed={category === item.id}
-                onClick={() => toggleCategory(item.id)}
-                className={`group block h-full w-full overflow-hidden rounded-2xl bg-white text-left text-gray-800 shadow-lg transition duration-300 hover:-translate-y-2 hover:shadow-2xl ${
-                  category === item.id ? "ring-4 ring-white" : ""
-                }`}
+              {/* A card opens the events page with this category chosen. */}
+              <Link
+                to={`/events?category=${item.id}`}
+                className="group block h-full w-full overflow-hidden rounded-2xl bg-white text-left text-gray-800 shadow-lg transition duration-300 hover:-translate-y-2 hover:shadow-2xl"
               >
                 <span className="block h-48 overflow-hidden">
                   <img
@@ -80,14 +51,19 @@ export default function Home() {
                   <span className="block text-lg font-semibold">{item.title}</span>
                   <span className="block text-sm">{item.line}</span>
                 </span>
-              </button>
+              </Link>
             </Reveal>
           ))}
         </div>
 
-        <h2 className="mt-14 text-center text-2xl font-bold">Upcoming events</h2>
-        <SearchBar onSearch={setFilters} onClear={clearFilters} />
-        <EventList category={category} filters={filters} />
+        <div className="mt-12 text-center">
+          <Link
+            to="/events"
+            className="inline-block rounded-full bg-white px-8 py-3 text-lg font-semibold text-gray-800 transition hover:shadow-xl"
+          >
+            Upcoming events
+          </Link>
+        </div>
       </main>
     </div>
   );
