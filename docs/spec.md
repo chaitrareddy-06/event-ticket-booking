@@ -170,7 +170,7 @@ These are listed as future improvements in the README.
 
 ### Name and look
 - The app is called Sandadi. Tagline: "Every Experience. One Destination."
-- Background is a soft, muted wine red (never bright). The name and the main headline on red are white and bold. All other text is normal size and weight, so the page does not look messy.
+- Background is a vibrant cherry red (#D2042D), chosen after seeing the first soft version in the browser. The name and the main headline on red are white and bold. All other text is normal size and weight, so the page does not look messy.
 - Elegant string lights and small paper flags hang in the top corners only. They stay subtle.
 - Event cards use a light surface, so the small text is easy to read.
 - Light theme only. No dark mode (future improvement).
