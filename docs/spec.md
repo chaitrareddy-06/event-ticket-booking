@@ -114,3 +114,9 @@ These are listed as future improvements in the README.
 - The event list shows upcoming events only, soonest first.
 - An event that has already started cannot be edited (400). This stops a finished event from being moved into the future.
 - PUT sends all event details except seats. A seat count sent with PUT is ignored.
+
+## Search date range
+- date_from and date_to are a full date and time with a timezone, for example 2027-01-15T00:00:00+05:30. Both ends are included.
+- A value without a timezone is rejected with 422.
+- The search page will let the user pick plain dates and will add the start or end of that day and the user's timezone automatically.
+- Trade-off: the values are long to type by hand, but no timezone is hardcoded in the backend.
