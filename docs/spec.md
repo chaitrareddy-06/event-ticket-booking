@@ -220,3 +220,8 @@ These are listed as future improvements in the README.
 - Events show the date and time in the visitor's own timezone, with the timezone name (for example: Sun 20 Dec 2026, 7:00 PM IST).
 - When there are no upcoming events to show, the page says: There are no upcoming events here yet.
 - The Please log in again message travels with the page change to the log in page, so it shows once and is gone after a refresh.
+- The events page has boxes for Name and Venue, a minimum and maximum price, and a From date and To date, besides the category cards. All of them work together.
+- Dates are picked with plain date pickers. From means the start of that day and To means the end of that day, in the visitor's own timezone.
+- If a search finds nothing, the page says: No events match your search.
+- A Clear filters button empties all the boxes and shows all categories again.
+- If the minimum price is more than the maximum, or the From date is after the To date, the page shows the plain message from the backend.
