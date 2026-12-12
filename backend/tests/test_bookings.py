@@ -166,3 +166,32 @@ def test_simultaneous_bookings_never_oversell(test_database, user_headers):
     assert results.count(201) == 5
     assert results.count(409) == 5
     assert seats_left(test_database, event_id) == 0
+
+
+@pytest.fixture
+def admin_headers(test_database):
+    account = {"email": "admin@example.com", "password": "secret123"}
+    client.post("/api/auth/register", json=account)
+    with test_database() as db:
+        query = select(models.User).where(models.User.email == account["email"])
+        db.scalars(query).one().role = "admin"
+        db.commit()
+    token = client.post("/api/auth/login", json=account).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.mark.parametrize("status", ["confirmed", "cancelled"])
+def test_event_with_bookings_cannot_be_deleted(
+    test_database, user_headers, admin_headers, status
+):
+    event_id = insert_event(test_database)
+    book(event_id, user_headers, {"tickets": 1})
+    with test_database() as db:
+        db.scalars(select(models.Booking)).one().status = status
+        db.commit()
+
+    response = client.delete(f"/api/events/{event_id}", headers=admin_headers)
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "An event with bookings cannot be deleted"
+    assert seats_left(test_database, event_id) == 99
