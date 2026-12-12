@@ -31,3 +31,15 @@ export function bookedMessage(tickets, total, seatsLeft) {
   const seatWord = seatsLeft === 1 ? "seat" : "seats";
   return `Booked ${tickets} ${ticketWord}. Total: ${formatPrice(total)}. ${seatsLeft} ${seatWord} left.`;
 }
+
+// Cancel is allowed only for a confirmed booking of an event that has not started.
+// An event that starts exactly now counts as started.
+export function canCancel(booking, now = new Date()) {
+  return booking.status === "confirmed" && !hasStarted(booking, now);
+}
+
+// The green message after a cancel. Example: Booking cancelled. 2 tickets returned.
+export function cancelledMessage(tickets) {
+  const ticketWord = tickets === 1 ? "ticket" : "tickets";
+  return `Booking cancelled. ${tickets} ${ticketWord} returned.`;
+}

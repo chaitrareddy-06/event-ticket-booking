@@ -57,6 +57,16 @@ export function bookTickets(eventId, tickets) {
   return call("POST", `/api/events/${eventId}/book`, { tickets }, true);
 }
 
+// The bookings of the logged-in user, with the details of each event.
+export function getMyBookings() {
+  return call("GET", "/api/bookings/me", undefined, true);
+}
+
+// Cancels one booking of the logged-in user.
+export function cancelBooking(bookingId) {
+  return call("POST", `/api/bookings/${bookingId}/cancel`, undefined, true);
+}
+
 export function isLoggedIn() {
   return localStorage.getItem("token") !== null;
 }
