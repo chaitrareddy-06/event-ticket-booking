@@ -1,5 +1,5 @@
 ﻿import { beforeEach, describe, expect, it, vi } from "vitest";
-import { bookTickets, getEvents } from "./api.js";
+import { bookTickets, cancelBooking, getEvents, getMyBookings } from "./api.js";
 
 // A tiny stand-in for the browser's localStorage, so the tests run without a browser.
 function fakeStorage(items) {
@@ -101,5 +101,49 @@ describe("bookTickets", () => {
 
     await expect(bookTickets(3, 1)).rejects.toThrow("Please log in again.");
     expect(localStorage.getItem("token")).toBeNull();
+  });
+});
+
+describe("getMyBookings", () => {
+  beforeEach(() => {
+    vi.stubGlobal("localStorage", fakeStorage({ token: "abc", role: "user" }));
+  });
+
+  it("asks for the logged-in user's bookings with the saved token and returns them", async () => {
+    const bookings = [{ id: 7, event_name: "Rock Night", status: "confirmed" }];
+    const fetchMock = vi.fn().mockResolvedValue(fakeResponse(200, bookings));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await getMyBookings();
+
+    expect(result).toEqual(bookings);
+    const [address, options] = fetchMock.mock.calls[0];
+    expect(address).toContain("/api/bookings/me");
+    expect(options.headers.Authorization).toBe("Bearer abc");
+  });
+});
+
+describe("cancelBooking", () => {
+  beforeEach(() => {
+    vi.stubGlobal("localStorage", fakeStorage({ token: "abc", role: "user" }));
+  });
+
+  it("sends the cancel request for that booking with the saved token", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(fakeResponse(200, { id: 7, status: "cancelled" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await cancelBooking(7);
+
+    const [address, options] = fetchMock.mock.calls[0];
+    expect(address).toContain("/api/bookings/7/cancel");
+    expect(options.method).toBe("POST");
+    expect(options.headers.Authorization).toBe("Bearer abc");
+  });
+
+  it("throws the plain message from the backend when the cancel is refused", async () => {
+    const refused = fakeResponse(409, { detail: "This booking is already cancelled." });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(refused));
+
+    await expect(cancelBooking(7)).rejects.toThrow("This booking is already cancelled.");
   });
 });

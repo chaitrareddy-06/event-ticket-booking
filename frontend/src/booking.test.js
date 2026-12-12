@@ -1,6 +1,8 @@
 ﻿import { describe, expect, it } from "vitest";
 import {
   bookedMessage,
+  canCancel,
+  cancelledMessage,
   bookingBlockedReason,
   decreaseTickets,
   increaseTickets,
@@ -70,5 +72,37 @@ describe("bookedMessage", () => {
 
   it("uses singular words and Free for a free ticket", () => {
     expect(bookedMessage(1, 0, 1)).toBe("Booked 1 ticket. Total: Free. 1 seat left.");
+  });
+});
+
+describe("canCancel", () => {
+  it("is true for a confirmed booking of an event that has not started", () => {
+    const booking = { status: "confirmed", starts_at: UPCOMING };
+    expect(canCancel(booking, NOW)).toBe(true);
+  });
+
+  it("is false for a booking that is already cancelled", () => {
+    const booking = { status: "cancelled", starts_at: UPCOMING };
+    expect(canCancel(booking, NOW)).toBe(false);
+  });
+
+  it("is false when the event has already started", () => {
+    const booking = { status: "confirmed", starts_at: STARTED };
+    expect(canCancel(booking, NOW)).toBe(false);
+  });
+
+  it("is false when the event starts exactly now", () => {
+    const booking = { status: "confirmed", starts_at: "2026-12-12T10:00:00Z" };
+    expect(canCancel(booking, NOW)).toBe(false);
+  });
+});
+
+describe("cancelledMessage", () => {
+  it("tells how many tickets were returned", () => {
+    expect(cancelledMessage(2)).toBe("Booking cancelled. 2 tickets returned.");
+  });
+
+  it("uses the singular word for one ticket", () => {
+    expect(cancelledMessage(1)).toBe("Booking cancelled. 1 ticket returned.");
   });
 });
