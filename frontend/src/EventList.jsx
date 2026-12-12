@@ -1,17 +1,8 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getEvents, isLoggedIn } from "./api.js";
+import EventCard from "./EventCard.jsx";
 import { buildSearchQuery } from "./eventSearch.js";
-import { formatEventTime, formatPrice, isSoldOut } from "./eventFormat.js";
-
-// Under 6 seats left, the card says how many are left.
-const FEW_LEFT = 5;
-
-function seatsText(event) {
-  if (isSoldOut(event)) return "Sold out";
-  if (event.seats_available <= FEW_LEFT) return `Only ${event.seats_available} left!`;
-  return `${event.seats_available} seats left`;
-}
 
 /** Upcoming events that match the category and the search boxes. */
 export default function EventList({ category, filters }) {
@@ -66,15 +57,7 @@ export default function EventList({ category, filters }) {
   return (
     <ul className="mx-auto mt-6 grid max-w-6xl gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {events.map((event) => (
-        <li key={event.id} className="rounded-2xl bg-white p-5 text-gray-800 shadow-lg">
-          <h3 className="text-lg font-semibold">{event.name}</h3>
-          <p className="text-sm text-gray-500">{event.venue}</p>
-          <p className="mt-2 text-sm">{formatEventTime(event.starts_at)}</p>
-          <div className="mt-3 flex items-center justify-between">
-            <span className="text-lg font-semibold">{formatPrice(event.price)}</span>
-            <span className="text-sm text-gray-500">{seatsText(event)}</span>
-          </div>
-        </li>
+        <EventCard key={event.id} event={event} />
       ))}
     </ul>
   );
