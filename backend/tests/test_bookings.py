@@ -313,3 +313,91 @@ def test_simultaneous_cancels_return_seats_once(test_database, user_headers):
     assert results.count(200) == 1
     assert results.count(409) == clicks - 1
     assert seats_left(test_database, event_id) == 100
+
+
+def add_seats(event_id, headers, body):
+    return client.post(f"/api/events/{event_id}/add-seats", json=body, headers=headers)
+
+
+def test_adding_seats_needs_login(test_database):
+    event_id = insert_event(test_database)
+
+    response = add_seats(event_id, {}, {"seats": 50})
+
+    assert response.status_code == 401
+
+
+def test_normal_user_cannot_add_seats(test_database, user_headers):
+    event_id = insert_event(test_database)
+
+    response = add_seats(event_id, user_headers, {"seats": 50})
+
+    assert response.status_code == 403
+    assert seats_left(test_database, event_id) == 100
+
+
+def test_admin_can_add_seats(test_database, admin_headers):
+    event_id = insert_event(test_database)
+
+    response = add_seats(event_id, admin_headers, {"seats": 50})
+
+    assert response.status_code == 200
+    assert response.json()["seats_available"] == 150
+    assert seats_left(test_database, event_id) == 150
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"seats": 0},
+        {"seats": -5},
+        {"seats": 2.5},
+        {"seats": "50"},
+        {"seats": True},
+        {"seats": None},
+        {},
+    ],
+)
+def test_invalid_seat_count_is_rejected(test_database, admin_headers, body):
+    event_id = insert_event(test_database)
+
+    response = add_seats(event_id, admin_headers, body)
+
+    assert response.status_code == 422
+    assert seats_left(test_database, event_id) == 100
+
+
+def test_cannot_add_seats_to_an_unknown_event(admin_headers):
+    response = add_seats(999, admin_headers, {"seats": 50})
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found"
+
+
+def test_cannot_add_seats_after_the_event_started(test_database, admin_headers):
+    event_id = insert_event(test_database, starts_in_days=-1)
+
+    response = add_seats(event_id, admin_headers, {"seats": 50})
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == (
+        "This event has already started, so seats can no longer be added."
+    )
+    assert seats_left(test_database, event_id) == 100
+
+
+def test_simultaneous_seat_additions_all_count(test_database, admin_headers):
+    event_id = insert_event(test_database, seats=0)
+    admins = 10
+    # The barrier holds every thread until all are ready, so they start together.
+    start_together = Barrier(admins)
+
+    def try_to_add(_):
+        start_together.wait()
+        return add_seats(event_id, admin_headers, {"seats": 5}).status_code
+
+    with ThreadPoolExecutor(max_workers=admins) as pool:
+        results = list(pool.map(try_to_add, range(admins)))
+
+    assert results.count(200) == admins
+    assert seats_left(test_database, event_id) == 50
