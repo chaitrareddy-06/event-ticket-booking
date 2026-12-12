@@ -214,13 +214,13 @@ These are listed as future improvements in the README.
 - Messages the backend already words plainly are shown unchanged.
 - After sign up, the person is logged in automatically and sent to the home page.
 - Visitors see a welcome page (big name, drawings, log in, sign up). Category cards and events appear only after log in.
-- On the logged-in page, clicking a category card shows only that category's events below the cards. Clicking the same card again shows all upcoming events.
+- After log in, the home page shows the four category cards and a button called Upcoming events. The events and the search are on a separate events page.
 - If the login has expired (the backend answers 401 while a token is saved), the website clears the token and goes to the log in page with the message: Please log in again.
 - Events show the price in rupees with the rupee sign, and the word Free when the price is 0.
 - Events show the date and time in the visitor's own timezone, with the timezone name (for example: Sun 20 Dec 2026, 7:00 PM IST).
 - When there are no upcoming events to show, the page says: There are no upcoming events here yet.
 - The Please log in again message travels with the page change to the log in page, so it shows once and is gone after a refresh.
-- The events page has boxes for Name and Venue, a minimum and maximum price, and a From date and To date, besides the category cards. All of them work together.
+- The events page has boxes for Name and Venue, a minimum and maximum price, and a From date and To date, besides the category buttons. All of them work together.
 - Dates are picked with plain date pickers. From means the start of that day and To means the end of that day, in the visitor's own timezone.
 - If a search finds nothing, the page says: No events match your search.
 - A Clear filters button empties all the boxes and shows all categories again.
@@ -228,3 +228,7 @@ These are listed as future improvements in the README.
 - The search area is one slim row with the Name box, the Venue box, a Search button and a Clear filters button, placed above the Upcoming events list and right under its heading.
 - The minimum and maximum price and the From and To dates are hidden at first. A More filters button shows them, and pressing it again hides them.
 - Hiding the price and date boxes does not empty them. What was typed stays there, and Search still uses it.
+- Clicking a category card opens the events page with that category chosen. The Upcoming events button opens the events page with All chosen.
+- The events page has its own address, and the chosen category is part of it, so a refresh keeps the category.
+- At the top of the events page is a row of small buttons: All, Concert, Conference, Sports, Theatre. The chosen one looks highlighted. Choosing one shows only that category, and All shows every category.
+- The events page keeps the slim search row and the events list, and the Sandadi name in the top bar leads back to the home page.
