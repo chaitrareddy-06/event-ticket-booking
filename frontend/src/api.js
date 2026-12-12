@@ -5,6 +5,7 @@ import { buildSearchQuery } from "./eventSearch.js";
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
 const UNREACHABLE = "We could not reach Sandadi. Please check your connection and try again.";
 const LOGIN_EXPIRED = "Please log in again.";
+const NOT_ADMIN = "This account is not an admin. Please use the User log in.";
 
 // The one place that talks to the backend.
 // withToken adds the saved login token. Sign up and log in do not use it.
@@ -39,10 +40,15 @@ export function register(email, password) {
   return call("POST", "/api/auth/register", { email, password }, false);
 }
 
-export async function login(email, password) {
+// With adminOnly (the Admin choice), a normal account is not kept logged in.
+export async function login(email, password, adminOnly = false) {
   const data = await call("POST", "/api/auth/login", { email, password }, false);
   localStorage.setItem("token", data.access_token);
   localStorage.setItem("role", data.role);
+  if (adminOnly && data.role !== "admin") {
+    logout();
+    throw new Error(NOT_ADMIN);
+  }
 }
 
 // With filters, the search address is used. With none, all upcoming events come back.
@@ -65,6 +71,31 @@ export function getMyBookings() {
 // Cancels one booking of the logged-in user.
 export function cancelBooking(bookingId) {
   return call("POST", `/api/bookings/${bookingId}/cancel`, undefined, true);
+}
+
+// Admin only: adds an event. The backend makes the code uppercase.
+export function createEvent(event) {
+  return call("POST", "/api/events", event, true);
+}
+
+// Admin only: changes the details of an event (not its seats).
+export function updateEvent(eventId, event) {
+  return call("PUT", `/api/events/${eventId}`, event, true);
+}
+
+// Admin only: deletes an event. The backend refuses if it has bookings.
+export function deleteEvent(eventId) {
+  return call("DELETE", `/api/events/${eventId}`, undefined, true);
+}
+
+// Admin only: adds seats to an event.
+export function addSeats(eventId, seats) {
+  return call("POST", `/api/events/${eventId}/add-seats`, { seats }, true);
+}
+
+// The saved role only decides what the screens show. The backend checks it again.
+export function isAdmin() {
+  return localStorage.getItem("role") === "admin";
 }
 
 export function isLoggedIn() {

@@ -62,6 +62,7 @@ describe("eventToForm", () => {
 
 describe("timezoneName", () => {
   it("is the name of the admin's own timezone", () => {
-    expect(timezoneName()).toBe("Asia/Kolkata");
+    // India has two names, and which one a computer gives depends on the computer.
+    expect(["Asia/Kolkata", "Asia/Calcutta"]).toContain(timezoneName());
   });
 });
