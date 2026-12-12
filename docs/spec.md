@@ -120,3 +120,19 @@ These are listed as future improvements in the README.
 - A value without a timezone is rejected with 422.
 - The search page will let the user pick plain dates and will add the start or end of that day and the user's timezone automatically.
 - Trade-off: the values are long to type by hand, but no timezone is hardcoded in the backend.
+
+## Booking, cancel and add-seats
+
+- Cancel is one atomic update: the status changes to cancelled only if it is still
+  confirmed. Seats are returned only when that update succeeds, in the same
+  transaction. A second request, even at the same moment, gets 409.
+- An event that has any booking, including a cancelled one, cannot be deleted (409).
+  This keeps booking history complete.
+- Seats cannot be added to an event that has already started (400).
+- My Bookings returns the booking id, event id, event name, venue, start time,
+  tickets, total price, booking time and status, newest booking first.
+
+## Future improvements (booking, not built)
+
+- Hide (soft delete) an event whose bookings are all cancelled.
+- Event end time, a closed status and a grace window for walk-in bookings.
