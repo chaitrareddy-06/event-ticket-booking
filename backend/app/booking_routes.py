@@ -25,3 +25,25 @@ def book_tickets(
         raise HTTPException(400, "This event has already started")
     except booking_service.NotEnoughSeats:
         raise HTTPException(409, "Not enough seats available")
+
+
+@router.post("/bookings/{booking_id}/cancel", response_model=BookingResponse)
+def cancel_booking(
+    booking_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    try:
+        return booking_service.cancel_booking(db, user, booking_id)
+    except booking_service.BookingNotFound:
+        raise HTTPException(
+            404, "We could not find this booking. Please check your bookings list and try again."
+        )
+    except booking_service.NotYourBooking:
+        raise HTTPException(403, "You can only cancel your own bookings.")
+    except event_service.EventAlreadyStarted:
+        raise HTTPException(
+            400, "This event has already started, so the booking can no longer be cancelled."
+        )
+    except booking_service.BookingAlreadyCancelled:
+        raise HTTPException(409, "This booking is already cancelled.")
