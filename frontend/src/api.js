@@ -1,4 +1,5 @@
 import { errorMessage } from "./errorMessage.js";
+import { buildSearchQuery } from "./eventSearch.js";
 
 // All calls to the backend live in this file.
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
@@ -44,11 +45,10 @@ export async function login(email, password) {
   localStorage.setItem("role", data.role);
 }
 
-// With a category, only that category's upcoming events come back.
-export function getEvents(category) {
-  const path = category
-    ? `/api/events/search?category=${encodeURIComponent(category)}`
-    : "/api/events";
+// With filters, the search address is used. With none, all upcoming events come back.
+export function getEvents(filters = {}) {
+  const query = buildSearchQuery(filters);
+  const path = query ? `/api/events/search${query}` : "/api/events";
   return call("GET", path, undefined, true);
 }
 

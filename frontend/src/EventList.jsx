@@ -25,7 +25,7 @@ export default function EventList({ category }) {
     setEvents(null);
     setError("");
 
-    getEvents(category)
+    getEvents({ category })
       .then((data) => {
         if (!ignore) setEvents(data);
       })
