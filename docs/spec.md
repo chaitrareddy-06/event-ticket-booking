@@ -136,3 +136,13 @@ These are listed as future improvements in the README.
 
 - Hide (soft delete) an event whose bookings are all cancelled.
 - Event end time, a closed status and a grace window for walk-in bookings.
+
+## Error messages for people
+
+- Every error has a plain-language message that a normal person can understand and act on.
+  The status code is for programs only. The frontend shows the message and never the code.
+- Cancel messages:
+  - Booking missing (404): We could not find this booking. Please check your bookings list and try again.
+  - Someone else's booking (403): You can only cancel your own bookings.
+  - Event started (400): This event has already started, so the booking can no longer be cancelled.
+  - Already cancelled (409): This booking is already cancelled.
