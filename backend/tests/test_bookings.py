@@ -476,3 +476,17 @@ def test_my_bookings_includes_cancelled_bookings(test_database, user_headers):
     assert len(items) == 1
     assert items[0]["id"] == booked["id"]
     assert items[0]["status"] == "cancelled"
+
+
+def test_token_of_a_deleted_user_is_rejected(test_database, user_headers):
+    from app.models import User
+
+    # The token is still valid, but the account behind it is gone.
+    with test_database() as db:
+        db.delete(db.scalars(select(User)).one())
+        db.commit()
+
+    response = my_bookings(user_headers)
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Please log in again"
