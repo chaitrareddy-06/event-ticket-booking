@@ -165,3 +165,41 @@ These are listed as future improvements in the README.
 - Running the script twice is safe. If the email is already registered, the script only makes sure that account has the admin role and does not change its password.
 - The script also adds 6 demo events across all 4 categories (some free, one with very few seats). Their dates are counted from today, so they are never in the past. An event whose code already exists is skipped, so nothing is added twice.
 - Tests never use the demo data.
+
+## Frontend design and decisions (Sandadi)
+
+### Name and look
+- The app is called Sandadi. Tagline: "Every Experience. One Destination."
+- Background is a soft, muted wine red (never bright). The name and the main headline on red are white and bold. All other text is normal size and weight, so the page does not look messy.
+- Elegant string lights and small paper flags hang in the top corners only. They stay subtle.
+- Event cards use a light surface, so the small text is easy to read.
+- Light theme only. No dark mode (future improvement).
+
+### Pictures and motion
+- Four event pictures, one per category (the PDF categories, unchanged): concert, conference, sports, theatre. Theatre also covers stand-up comedy.
+- The pictures were generated with ChatGPT from my own prompts, so the README says so and no photographer credit is needed.
+- A card or button lights up or lifts when the cursor is on it. Cards and pictures fade in as the person scrolls.
+- Motion is switched off for people who turned on "reduce motion" on their device.
+
+### Technology and structure
+- A frontend folder at the repo root: Vite + React in JavaScript (not TypeScript), Tailwind CSS, React Router for the pages.
+- One small api file makes every call to the backend. The backend address comes from the VITE_API_URL setting (default http://127.0.0.1:8000).
+- The backend allows the React dev server through CORS for both http://localhost:5173 and http://127.0.0.1:5173.
+
+### Login on the frontend
+- The token is kept in localStorage, so the person stays logged in when the page is refreshed. Trade-off: a script running on the page could read it. This is accepted for this project and explained in docs/decisions.md.
+- When the token has expired (any "Please log in again" answer), the app clears the token and sends the person to the Login page with that plain message.
+- Admin links are hidden from normal users. The backend still enforces admin rights.
+
+### Messages, dates and money
+- The app shows only the plain message from an error, never a status code.
+- The error detail can be a plain text (our own errors) or a list (badly formed input). The app checks the input itself before sending and turns technical messages into friendly text.
+- The register form shows the password rule before the person types (at least 8 characters, at most 72 bytes).
+- Search uses plain date pickers. The app adds start of day or end of day and the person's own timezone.
+- The admin event form says which timezone is used before the time is picked and adds it automatically.
+- Prices are shown in rupees. A price of 0 is shown as "Free".
+- Book is disabled when an event is sold out or has started, and says why. Cancel is shown only for confirmed bookings of events that have not started. My Bookings shows both statuses.
+
+### Frontend tests (small and meaningful)
+- Vitest and React Testing Library, only for the key logic: the ticket stepper and live total, turning technical errors into plain words, the date and timezone conversion, Book disabled when sold out or started, Cancel only when allowed.
+- No test for every component (time versus coverage trade-off). Frontend tests are reported in a separate section of the test report.
