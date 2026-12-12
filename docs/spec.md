@@ -146,3 +146,12 @@ These are listed as future improvements in the README.
   - Someone else's booking (403): You can only cancel your own bookings.
   - Event started (400): This event has already started, so the booking can no longer be cancelled.
   - Already cancelled (409): This booking is already cancelled.
+
+## Add seats
+
+- POST /api/events/:id/add-seats with { "seats": 50 }. Admin only, success returns 200 with the updated event.
+- Seats must be a whole number of at least 1, otherwise 422. Seats are added with one
+  update, so two admins adding at the same moment both count.
+- Messages:
+  - Event missing (404): Event not found
+  - Event started (400): This event has already started, so seats can no longer be added.
