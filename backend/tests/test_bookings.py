@@ -195,3 +195,121 @@ def test_event_with_bookings_cannot_be_deleted(
     assert response.status_code == 409
     assert response.json()["detail"] == "An event with bookings cannot be deleted"
     assert seats_left(test_database, event_id) == 99
+
+
+@pytest.fixture
+def other_headers():
+    account = {"email": "other@example.com", "password": "secret123"}
+    client.post("/api/auth/register", json=account)
+    token = client.post("/api/auth/login", json=account).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+def cancel(booking_id, headers):
+    return client.post(f"/api/bookings/{booking_id}/cancel", headers=headers)
+
+
+def booking_status(test_database, booking_id):
+    with test_database() as db:
+        return db.get(models.Booking, booking_id).status
+
+
+def test_cancelling_needs_login():
+    response = cancel(1, {})
+
+    assert response.status_code == 401
+
+
+def test_cancelling_returns_the_seats(test_database, user_headers):
+    event_id = insert_event(test_database)
+    booking_id = book(event_id, user_headers, {"tickets": 2}).json()["id"]
+
+    response = cancel(booking_id, user_headers)
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "cancelled"
+    assert booking_status(test_database, booking_id) == "cancelled"
+    assert seats_left(test_database, event_id) == 100
+
+
+def test_cannot_cancel_an_unknown_booking(user_headers):
+    response = cancel(999, user_headers)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == (
+        "We could not find this booking. Please check your bookings list and try again."
+    )
+
+
+def test_cannot_cancel_someone_elses_booking(test_database, user_headers, other_headers):
+    event_id = insert_event(test_database)
+    booking_id = book(event_id, user_headers, {"tickets": 2}).json()["id"]
+
+    response = cancel(booking_id, other_headers)
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "You can only cancel your own bookings."
+    assert booking_status(test_database, booking_id) == "confirmed"
+    assert seats_left(test_database, event_id) == 98
+
+
+def test_admin_cannot_cancel_someone_elses_booking(
+    test_database, user_headers, admin_headers
+):
+    event_id = insert_event(test_database)
+    booking_id = book(event_id, user_headers, {"tickets": 2}).json()["id"]
+
+    response = cancel(booking_id, admin_headers)
+
+    assert response.status_code == 403
+    assert booking_status(test_database, booking_id) == "confirmed"
+
+
+def test_cannot_cancel_after_the_event_started(test_database, user_headers):
+    event_id = insert_event(test_database)
+    booking_id = book(event_id, user_headers, {"tickets": 2}).json()["id"]
+    with test_database() as db:
+        started = datetime.now(timezone.utc) - timedelta(hours=1)
+        db.get(models.Event, event_id).starts_at = started
+        db.commit()
+
+    response = cancel(booking_id, user_headers)
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == (
+        "This event has already started, so the booking can no longer be cancelled."
+    )
+    assert booking_status(test_database, booking_id) == "confirmed"
+    assert seats_left(test_database, event_id) == 98
+
+
+def test_cannot_cancel_twice(test_database, user_headers):
+    event_id = insert_event(test_database)
+    booking_id = book(event_id, user_headers, {"tickets": 2}).json()["id"]
+    cancel(booking_id, user_headers)
+
+    second = cancel(booking_id, user_headers)
+
+    assert second.status_code == 409
+    assert second.json()["detail"] == "This booking is already cancelled."
+    # The seats came back once, not twice.
+    assert seats_left(test_database, event_id) == 100
+
+
+def test_simultaneous_cancels_return_seats_once(test_database, user_headers):
+    event_id = insert_event(test_database)
+    booking_id = book(event_id, user_headers, {"tickets": 2}).json()["id"]
+    clicks = 10
+    # The barrier holds every thread until all are ready, so they start together.
+    start_together = Barrier(clicks)
+
+    def try_to_cancel(_):
+        start_together.wait()
+        return cancel(booking_id, user_headers).status_code
+
+    with ThreadPoolExecutor(max_workers=clicks) as pool:
+        results = list(pool.map(try_to_cancel, range(clicks)))
+
+    assert results.count(200) == 1
+    assert results.count(409) == clicks - 1
+    assert seats_left(test_database, event_id) == 100
