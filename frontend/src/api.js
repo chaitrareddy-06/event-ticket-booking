@@ -3,31 +3,53 @@ import { errorMessage } from "./errorMessage.js";
 // All calls to the backend live in this file.
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
 const UNREACHABLE = "We could not reach Sandadi. Please check your connection and try again.";
+const LOGIN_EXPIRED = "Please log in again.";
 
-async function post(path, body) {
+// The one place that talks to the backend.
+// withToken adds the saved login token. Sign up and log in do not use it.
+async function call(method, path, body, withToken) {
+  const headers = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const token = localStorage.getItem("token");
+  if (withToken && token) headers.Authorization = `Bearer ${token}`;
+
   let response;
   try {
     response = await fetch(API_URL + path, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
     throw new Error(UNREACHABLE);
   }
+
   const data = await response.json().catch(() => ({}));
+  // A token was sent and the backend refused it, so the login has expired.
+  if (withToken && token && response.status === 401) {
+    logout();
+    throw new Error(LOGIN_EXPIRED);
+  }
   if (!response.ok) throw new Error(errorMessage(data.detail));
   return data;
 }
 
 export function register(email, password) {
-  return post("/api/auth/register", { email, password });
+  return call("POST", "/api/auth/register", { email, password }, false);
 }
 
 export async function login(email, password) {
-  const data = await post("/api/auth/login", { email, password });
+  const data = await call("POST", "/api/auth/login", { email, password }, false);
   localStorage.setItem("token", data.access_token);
   localStorage.setItem("role", data.role);
+}
+
+// With a category, only that category's upcoming events come back.
+export function getEvents(category) {
+  const path = category
+    ? `/api/events/search?category=${encodeURIComponent(category)}`
+    : "/api/events";
+  return call("GET", path, undefined, true);
 }
 
 export function isLoggedIn() {
