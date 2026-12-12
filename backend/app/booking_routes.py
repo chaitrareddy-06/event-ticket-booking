@@ -5,7 +5,13 @@ from app import booking_service, event_service
 from app.auth_dependencies import get_current_user, require_admin
 from app.database import get_db
 from app.models import User
-from app.schemas import AddSeatsRequest, BookingRequest, BookingResponse, EventResponse
+from app.schemas import (
+    AddSeatsRequest,
+    BookingRequest,
+    BookingResponse,
+    EventResponse,
+    MyBookingResponse,
+)
 
 router = APIRouter(prefix="/api")
 
@@ -25,6 +31,11 @@ def book_tickets(
         raise HTTPException(400, "This event has already started")
     except booking_service.NotEnoughSeats:
         raise HTTPException(409, "Not enough seats available")
+
+
+@router.get("/bookings/me", response_model=list[MyBookingResponse])
+def my_bookings(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return booking_service.my_bookings(db, user)
 
 
 @router.post("/bookings/{booking_id}/cancel", response_model=BookingResponse)

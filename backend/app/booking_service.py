@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.event_service import EventAlreadyStarted, find_event, has_started
@@ -75,6 +75,31 @@ def cancel_booking(db: Session, user: User, booking_id: int) -> Booking:
     # The status change and the seats coming back are saved together, or not at all.
     db.commit()
     return booking
+
+
+def my_bookings(db: Session, user: User) -> list[dict]:
+    """Return the user's own bookings (confirmed and cancelled), newest first."""
+    rows = db.execute(
+        select(Booking, Event)
+        .join(Event, Booking.event_id == Event.id)
+        .where(Booking.user_id == user.id)
+        # The id breaks ties when two bookings are made at the same moment.
+        .order_by(Booking.booked_at.desc(), Booking.id.desc())
+    )
+    return [
+        {
+            "id": booking.id,
+            "event_id": event.id,
+            "event_name": event.name,
+            "venue": event.venue,
+            "starts_at": event.starts_at,
+            "tickets": booking.tickets,
+            "total_price": booking.total_price,
+            "booked_at": booking.booked_at,
+            "status": booking.status,
+        }
+        for booking, event in rows
+    ]
 
 
 def add_seats(db: Session, event_id: int, seats: int) -> Event:
