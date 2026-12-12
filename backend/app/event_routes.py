@@ -1,10 +1,12 @@
-from fastapi import APIRouter, Depends, HTTPException
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app import event_service
 from app.auth_dependencies import get_current_user, require_admin
 from app.database import get_db
-from app.schemas import EventCreate, EventDetails, EventResponse
+from app.schemas import EventCreate, EventDetails, EventResponse, EventSearch
 
 router = APIRouter(prefix="/api/events")
 
@@ -27,7 +29,18 @@ def create_event(request: EventCreate, db: Session = Depends(get_db)):
 
 @router.get("", response_model=list[EventResponse], dependencies=[Depends(get_current_user)])
 def list_events(db: Session = Depends(get_db)):
-    return event_service.list_upcoming_events(db)
+    # Listing is a search with no filters, so the "upcoming" rule lives in one place.
+    return event_service.search_events(db, EventSearch())
+
+
+@router.get(
+    "/search", response_model=list[EventResponse], dependencies=[Depends(get_current_user)]
+)
+def search_events(filters: Annotated[EventSearch, Query()], db: Session = Depends(get_db)):
+    try:
+        return event_service.search_events(db, filters)
+    except event_service.InvalidRange as error:
+        raise HTTPException(400, str(error))
 
 
 @router.put("/{event_id}", response_model=EventResponse, dependencies=[Depends(require_admin)])

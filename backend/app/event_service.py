@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import Event
-from app.schemas import EventCreate, EventDetails
+from app.schemas import EventCreate, EventDetails, EventSearch
 
 
 class EventCodeTaken(Exception):
@@ -24,6 +24,10 @@ class EventAlreadyStarted(Exception):
     pass
 
 
+class InvalidRange(Exception):
+    pass
+
+
 def has_started(starts_at: datetime) -> bool:
     return starts_at <= datetime.now(timezone.utc)
 
@@ -37,10 +41,35 @@ def create_event(db: Session, data: EventCreate) -> Event:
     return event
 
 
-def list_upcoming_events(db: Session) -> list[Event]:
-    now = datetime.now(timezone.utc)
-    query = select(Event).where(Event.starts_at > now).order_by(Event.starts_at)
-    return list(db.scalars(query))
+def search_events(db: Session, filters: EventSearch) -> list[Event]:
+    """Return upcoming events that match every given filter, soonest first."""
+    check_ranges(filters)
+    query = select(Event).where(Event.starts_at > datetime.now(timezone.utc))
+    # autoescape makes % and _ typed by the user count as normal characters.
+    if filters.name:
+        query = query.where(Event.name.icontains(filters.name, autoescape=True))
+    if filters.venue:
+        query = query.where(Event.venue.icontains(filters.venue, autoescape=True))
+    if filters.category:
+        query = query.where(Event.category == filters.category)
+    if filters.date_from:
+        query = query.where(Event.starts_at >= filters.date_from)
+    if filters.date_to:
+        query = query.where(Event.starts_at <= filters.date_to)
+    if filters.min_price is not None:
+        query = query.where(Event.price >= filters.min_price)
+    if filters.max_price is not None:
+        query = query.where(Event.price <= filters.max_price)
+    return list(db.scalars(query.order_by(Event.starts_at)))
+
+
+def check_ranges(filters: EventSearch) -> None:
+    if None not in (filters.min_price, filters.max_price):
+        if filters.min_price > filters.max_price:
+            raise InvalidRange("Minimum price cannot be more than maximum price")
+    if None not in (filters.date_from, filters.date_to):
+        if filters.date_from > filters.date_to:
+            raise InvalidRange("Start date cannot be after end date")
 
 
 def update_event(db: Session, event_id: int, data: EventDetails) -> Event:

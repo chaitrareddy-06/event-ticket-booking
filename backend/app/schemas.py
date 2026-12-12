@@ -64,6 +64,7 @@ RequiredText = Annotated[str, StringConstraints(strip_whitespace=True, min_lengt
 EventCode = Annotated[
     str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=1)
 ]
+Category = Literal["concert", "conference", "sports", "theatre"]
 
 
 class EventDetails(BaseModel):
@@ -72,7 +73,7 @@ class EventDetails(BaseModel):
     code: EventCode
     name: RequiredText
     venue: RequiredText
-    category: Literal["concert", "conference", "sports", "theatre"]
+    category: Category
     # AwareDatetime rejects a time that has no timezone.
     starts_at: AwareDatetime
     # StrictInt rejects values like 99.5, "5" and true.
@@ -82,6 +83,18 @@ class EventDetails(BaseModel):
 class EventCreate(EventDetails):
     # Only creation takes a seat count. An update that sends one has it ignored.
     seats_available: StrictInt = Field(ge=1)
+
+
+class EventSearch(BaseModel):
+    """Optional search filters. A filter that is left out is not applied."""
+
+    name: str | None = None
+    venue: str | None = None
+    category: Category | None = None
+    date_from: AwareDatetime | None = None
+    date_to: AwareDatetime | None = None
+    min_price: int | None = None
+    max_price: int | None = None
 
 
 class EventResponse(BaseModel):
