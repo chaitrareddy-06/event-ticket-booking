@@ -401,3 +401,78 @@ def test_simultaneous_seat_additions_all_count(test_database, admin_headers):
 
     assert results.count(200) == admins
     assert seats_left(test_database, event_id) == 50
+
+
+def my_bookings(headers=None):
+    return client.get("/api/bookings/me", headers=headers)
+
+
+def test_my_bookings_needs_login():
+    response = my_bookings()
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Please log in again"
+
+
+def test_my_bookings_is_empty_for_a_new_user(user_headers):
+    response = my_bookings(user_headers)
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_my_bookings_shows_booking_and_event_details(test_database, user_headers):
+    event_id = insert_event(test_database)
+    booked = book(event_id, user_headers, {"tickets": 2}).json()
+
+    response = my_bookings(user_headers)
+
+    assert response.status_code == 200
+    items = response.json()
+    assert len(items) == 1
+    item = items[0]
+    assert set(item) == {
+        "id", "event_id", "event_name", "venue", "starts_at",
+        "tickets", "total_price", "booked_at", "status",
+    }
+    assert item["id"] == booked["id"]
+    assert item["event_id"] == event_id
+    assert item["event_name"] == "Rock Night"
+    assert item["venue"] == "City Hall"
+    assert item["tickets"] == 2
+    assert item["total_price"] == 1000
+    assert item["status"] == "confirmed"
+
+
+def test_my_bookings_shows_only_my_own_bookings(test_database, user_headers, other_headers):
+    event_id = insert_event(test_database)
+    mine = book(event_id, user_headers, {"tickets": 1}).json()
+    theirs = book(event_id, other_headers, {"tickets": 3}).json()
+
+    my_ids = [item["id"] for item in my_bookings(user_headers).json()]
+    their_ids = [item["id"] for item in my_bookings(other_headers).json()]
+
+    assert my_ids == [mine["id"]]
+    assert their_ids == [theirs["id"]]
+
+
+def test_my_bookings_newest_first(test_database, user_headers):
+    event_id = insert_event(test_database)
+    first = book(event_id, user_headers, {"tickets": 1}).json()
+    second = book(event_id, user_headers, {"tickets": 3}).json()
+
+    ids = [item["id"] for item in my_bookings(user_headers).json()]
+
+    assert ids == [second["id"], first["id"]]
+
+
+def test_my_bookings_includes_cancelled_bookings(test_database, user_headers):
+    event_id = insert_event(test_database)
+    booked = book(event_id, user_headers, {"tickets": 2}).json()
+    cancel(booked["id"], user_headers)
+
+    items = my_bookings(user_headers).json()
+
+    assert len(items) == 1
+    assert items[0]["id"] == booked["id"]
+    assert items[0]["status"] == "cancelled"
