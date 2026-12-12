@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import update
 
 from app.main import app
-from app.models import User
+from app.models import Event, User
 
 client = TestClient(app)
 
@@ -120,3 +120,135 @@ def test_event_time_without_a_timezone_is_rejected(admin_headers):
 )
 def test_invalid_event_input_is_rejected(admin_headers, changes):
     assert create_event(admin_headers, **changes).status_code == 422
+
+
+def days_from_now(days):
+    return (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()
+
+
+def insert_event(test_database, **changes):
+    """Save an event straight into the database, because the API cannot create past events."""
+    data = event_data(**changes)
+    data["starts_at"] = datetime.fromisoformat(data["starts_at"])
+    with test_database() as db:
+        event = Event(**data)
+        db.add(event)
+        db.commit()
+        return event.id
+
+
+def test_listing_events_needs_a_token():
+    assert client.get("/api/events").status_code == 401
+
+
+def test_list_shows_only_upcoming_events_soonest_first(test_database, user_headers):
+    insert_event(test_database, code="LATER01", starts_at=days_from_now(20))
+    insert_event(test_database, code="PAST01", starts_at=days_from_now(-1))
+    insert_event(test_database, code="SOON01", starts_at=days_from_now(5))
+
+    response = client.get("/api/events", headers=user_headers)
+
+    assert response.status_code == 200
+    assert [event["code"] for event in response.json()] == ["SOON01", "LATER01"]
+
+
+def test_update_needs_a_token():
+    assert client.put("/api/events/1", json=event_data()).status_code == 401
+
+
+def test_normal_user_cannot_update_an_event(test_database, user_headers):
+    event_id = insert_event(test_database)
+
+    response = client.put(f"/api/events/{event_id}", json=event_data(), headers=user_headers)
+
+    assert response.status_code == 403
+
+
+def test_admin_updates_details_but_not_seats(test_database, admin_headers):
+    event_id = insert_event(test_database)
+    changes = event_data(name="Jazz Night", price=700, seats_available=999)
+
+    response = client.put(f"/api/events/{event_id}", json=changes, headers=admin_headers)
+
+    assert response.status_code == 200
+    saved = client.get("/api/events", headers=admin_headers).json()[0]
+    assert saved["name"] == "Jazz Night"
+    assert saved["price"] == 700
+    assert saved["seats_available"] == 100
+
+
+def test_update_rejects_another_events_code(test_database, admin_headers):
+    insert_event(test_database, code="TAKEN01")
+    event_id = insert_event(test_database, code="ROCK01")
+
+    response = client.put(
+        f"/api/events/{event_id}", json=event_data(code="taken01"), headers=admin_headers
+    )
+
+    assert response.status_code == 409
+
+
+def test_started_event_cannot_be_edited(test_database, admin_headers):
+    event_id = insert_event(test_database, starts_at=days_from_now(-1))
+
+    response = client.put(f"/api/events/{event_id}", json=event_data(), headers=admin_headers)
+
+    assert response.status_code == 400
+
+
+def test_update_rejects_a_past_date(test_database, admin_headers):
+    event_id = insert_event(test_database)
+    changes = event_data(starts_at=days_from_now(-1))
+
+    response = client.put(f"/api/events/{event_id}", json=changes, headers=admin_headers)
+
+    assert response.status_code == 400
+
+
+def test_updating_an_unknown_event_is_404(admin_headers):
+    response = client.put("/api/events/999", json=event_data(), headers=admin_headers)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found"
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [{"name": "   "}, {"price": -1}, {"starts_at": "2030-01-01T10:00:00"}],
+)
+def test_update_rejects_invalid_input(test_database, admin_headers, changes):
+    event_id = insert_event(test_database)
+
+    response = client.put(
+        f"/api/events/{event_id}", json=event_data(**changes), headers=admin_headers
+    )
+
+    assert response.status_code == 422
+
+
+def test_delete_needs_a_token():
+    assert client.delete("/api/events/1").status_code == 401
+
+
+def test_normal_user_cannot_delete_an_event(test_database, user_headers):
+    event_id = insert_event(test_database)
+
+    response = client.delete(f"/api/events/{event_id}", headers=user_headers)
+
+    assert response.status_code == 403
+
+
+def test_admin_deletes_an_event(test_database, admin_headers):
+    event_id = insert_event(test_database)
+
+    response = client.delete(f"/api/events/{event_id}", headers=admin_headers)
+
+    assert response.status_code == 204
+    assert client.get("/api/events", headers=admin_headers).json() == []
+
+
+def test_deleting_an_unknown_event_is_404(admin_headers):
+    response = client.delete("/api/events/999", headers=admin_headers)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found"
