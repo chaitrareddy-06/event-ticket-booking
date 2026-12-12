@@ -202,7 +202,16 @@ These are listed as future improvements in the README.
 ### Login on the frontend
 - The token is kept in localStorage, so the person stays logged in when the page is refreshed. Trade-off: a script running on the page could read it. This is accepted for this project and explained in docs/decisions.md.
 - When the token has expired (any "Please log in again" answer), the app clears the token and sends the person to the Login page with that plain message.
-- Admin links are hidden from normal users. The backend still enforces admin rights.
+- The Admin page can only be reached by logging in with the Admin choice, so normal users never see an admin link. The backend still enforces admin rights.
+- The log in page has two choices at the top, User and Admin. User is chosen at first. The Admin choice has no sign up link, because admins are made by the seed script.
+- Logging in with the User choice works as before and opens the home page, even for an admin account.
+- Logging in with the Admin choice opens the Admin page (/admin). If the account is not an admin, the person is not logged in and sees: This account is not an admin. Please use the User log in.
+- The Admin page is only for a logged-in admin. Someone who is not logged in is shown the welcome page, and a logged-in normal user is sent to the home page. Its top bar has the Sandadi name, which leads to the Admin page, and a Log out button.
+- The Admin page has an Add event button and lists the upcoming events. Each event has three buttons: Edit, Add seats and Delete.
+- Add event and Edit open a form on the same page, above the list. The form has the event code, name, venue, category, date and time, and price. Only Add event also has the seats. Edit starts with the current values. The form shows the timezone before the time is picked, as said above.
+- Add seats opens a small box on that event with a number (at least 1) and a button. After it works, the seats shown for that event go up.
+- Delete asks: Are you sure you want to delete this event? with two buttons, one to delete it and one to keep it. If the backend refuses (for example because the event has bookings), its plain message shows in red.
+- After an add, an edit, a delete or added seats, a green message says what was done and the list shows the new data. If something fails, the plain message from the backend shows in red and nothing else changes. If the login has expired, the log in page opens with the message Please log in again.
 
 ### Messages, dates and money
 - The app shows only the plain message from an error, never a status code.
