@@ -49,8 +49,21 @@ describe("getEvents", () => {
     const fetchMock = vi.fn().mockResolvedValue(fakeResponse(200, []));
     vi.stubGlobal("fetch", fetchMock);
 
-    await getEvents("sports");
+    await getEvents({ category: "sports" });
 
     expect(fetchMock.mock.calls[0][0]).toContain("/api/events/search?category=sports");
+  });
+
+  it("sends every filled-in box to the search address", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(fakeResponse(200, []));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await getEvents({ name: "rock", minPrice: "0", category: "concert" });
+
+    const address = fetchMock.mock.calls[0][0];
+    expect(address).toContain("/api/events/search?");
+    expect(address).toContain("name=rock");
+    expect(address).toContain("min_price=0");
+    expect(address).toContain("category=concert");
   });
 });
