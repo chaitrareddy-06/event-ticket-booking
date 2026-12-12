@@ -1,0 +1,19 @@
+﻿
+> eventwave-frontend@1.0.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90mC:/Users/pc/event-ticket-booking/frontend[39m
+
+ [32mΓ£ô[39m src/errorMessage.test.js [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32mΓ£ô[39m src/api.test.js [2m([22m[2m18 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32mΓ£ô[39m src/eventSearch.test.js [2m([22m[2m8 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32mΓ£ô[39m src/booking.test.js [2m([22m[2m18 tests[22m[2m)[22m[32m 61[2mms[22m[39m
+ [32mΓ£ô[39m src/adminEvent.test.js [2m([22m[2m6 tests[22m[2m)[22m[32m 88[2mms[22m[39m
+ [32mΓ£ô[39m src/eventFormat.test.js [2m([22m[2m9 tests[22m[2m)[22m[32m 108[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m6 passed[39m[22m[90m (6)[39m
+[2m      Tests [22m [1m[32m64 passed[39m[22m[90m (64)[39m
+[2m   Start at [22m 19:02:19
+[2m   Duration [22m 527ms[2m (tests 51%, import 23%, transform 17%, worker 9%)[22m
+
