@@ -3,6 +3,7 @@ import { isLoggedIn, logout } from "./api.js";
 import Decorations from "./Decorations.jsx";
 import EventList from "./EventList.jsx";
 import Reveal from "./Reveal.jsx";
+import SearchBar from "./SearchBar.jsx";
 import Welcome from "./Welcome.jsx";
 
 const CATEGORIES = [
@@ -12,10 +13,15 @@ const CATEGORIES = [
   { id: "theatre", title: "Theatre & Comedy", line: "Stage shows and big laughs." },
 ];
 
+// One shared empty search, so the list does not reload when nothing has changed.
+const NO_FILTERS = {};
+
 export default function Home() {
   const [loggedIn, setLoggedIn] = useState(isLoggedIn);
   // null means all categories.
   const [category, setCategory] = useState(null);
+  // The search boxes, as they were when Search was pressed.
+  const [filters, setFilters] = useState(NO_FILTERS);
 
   if (!loggedIn) return <Welcome />;
 
@@ -27,6 +33,12 @@ export default function Home() {
   // Clicking the chosen card again shows all events.
   function toggleCategory(id) {
     setCategory(category === id ? null : id);
+  }
+
+  // Clear filters empties the boxes and shows all categories again.
+  function clearFilters() {
+    setFilters(NO_FILTERS);
+    setCategory(null);
   }
 
   return (
@@ -74,7 +86,8 @@ export default function Home() {
         </div>
 
         <h2 className="mt-14 text-center text-2xl font-bold">Upcoming events</h2>
-        <EventList category={category} />
+        <SearchBar onSearch={setFilters} onClear={clearFilters} />
+        <EventList category={category} filters={filters} />
       </main>
     </div>
   );

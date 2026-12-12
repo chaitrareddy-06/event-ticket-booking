@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getEvents, isLoggedIn } from "./api.js";
+import { buildSearchQuery } from "./eventSearch.js";
 import { formatEventTime, formatPrice, isSoldOut } from "./eventFormat.js";
 
 // Under 6 seats left, the card says how many are left.
@@ -12,20 +13,20 @@ function seatsText(event) {
   return `${event.seats_available} seats left`;
 }
 
-/** Upcoming events, all of them or only one category. */
-export default function EventList({ category }) {
+/** Upcoming events that match the category and the search boxes. */
+export default function EventList({ category, filters }) {
   const navigate = useNavigate();
   // null means "still loading".
   const [events, setEvents] = useState(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    // If the category changes while a request is running, the old answer is ignored.
+    // If the search changes while a request is running, the old answer is ignored.
     let ignore = false;
     setEvents(null);
     setError("");
 
-    getEvents({ category })
+    getEvents({ ...filters, category })
       .then((data) => {
         if (!ignore) setEvents(data);
       })
@@ -42,7 +43,7 @@ export default function EventList({ category }) {
     return () => {
       ignore = true;
     };
-  }, [category, navigate]);
+  }, [category, filters, navigate]);
 
   if (error) {
     return (
@@ -53,7 +54,13 @@ export default function EventList({ category }) {
   }
   if (events === null) return <p className="mt-10 text-center">Loading events...</p>;
   if (events.length === 0) {
-    return <p className="mt-10 text-center">There are no upcoming events here yet.</p>;
+    // With nothing chosen, there are simply no events. Otherwise the search found nothing.
+    const isSearching = buildSearchQuery({ ...filters, category }) !== "";
+    return (
+      <p className="mt-10 text-center">
+        {isSearching ? "No events match your search." : "There are no upcoming events here yet."}
+      </p>
+    );
   }
 
   return (
