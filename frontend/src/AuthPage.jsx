@@ -1,15 +1,21 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { login, register } from "./api.js";
 import Decorations from "./Decorations.jsx";
 
 const INPUT = "mt-1 w-full rounded-lg border border-gray-300 px-3 py-2";
+const CHOICES = [
+  { id: "user", label: "User" },
+  { id: "admin", label: "Admin" },
+];
 
 /** One page for both forms, because they only differ in a few words. */
 export default function AuthPage({ isSignUp }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // The log in page has two choices. Admins are made by the seed script, so sign up has none.
+  const [choice, setChoice] = useState("user");
   const location = useLocation();
   // A message can come with the page change, for example: Please log in again.
   const [error, setError] = useState(location.state?.message ?? "");
@@ -20,7 +26,13 @@ export default function AuthPage({ isSignUp }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [busy, setBusy] = useState(false);
-  const title = isSignUp ? "Sign up" : "Log in";
+  const asAdmin = !isSignUp && choice === "admin";
+  const title = isSignUp ? "Sign up" : asAdmin ? "Admin log in" : "Log in";
+
+  function chooseLogin(id) {
+    setChoice(id);
+    setError("");
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -28,8 +40,9 @@ export default function AuthPage({ isSignUp }) {
     setBusy(true);
     try {
       if (isSignUp) await register(email, password);
-      await login(email, password);
-      navigate("/");
+      // With the Admin choice, a normal account is refused and not kept logged in.
+      await login(email, password, asAdmin);
+      navigate(asAdmin ? "/admin" : "/");
     } catch (failure) {
       setError(failure.message);
       setBusy(false);
@@ -49,6 +62,24 @@ export default function AuthPage({ isSignUp }) {
         onSubmit={handleSubmit}
         className="relative mx-auto mt-8 max-w-sm space-y-4 rounded-2xl bg-white p-6 text-gray-800 shadow-2xl"
       >
+        {!isSignUp && (
+          <div className="flex gap-2">
+            {CHOICES.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={choice === item.id}
+                onClick={() => chooseLogin(item.id)}
+                className={`flex-1 rounded-full px-4 py-2 transition ${
+                  choice === item.id ? "bg-cherry text-white" : "border border-gray-300 hover:bg-gray-100"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         <h1 className="text-2xl font-semibold">{title}</h1>
 
         <label className="block">
@@ -91,14 +122,15 @@ export default function AuthPage({ isSignUp }) {
           {busy ? "Please wait..." : title}
         </button>
 
-        <p className="text-center text-sm">
-          {isSignUp ? "Already have an account? " : "New here? "}
-          <Link to={isSignUp ? "/login" : "/signup"} className="text-cherry underline">
-            {isSignUp ? "Log in" : "Sign up"}
-          </Link>
-        </p>
+        {!asAdmin && (
+          <p className="text-center text-sm">
+            {isSignUp ? "Already have an account? " : "New here? "}
+            <Link to={isSignUp ? "/login" : "/signup"} className="text-cherry underline">
+              {isSignUp ? "Log in" : "Sign up"}
+            </Link>
+          </p>
+        )}
       </form>
     </div>
   );
 }
-
