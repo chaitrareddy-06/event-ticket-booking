@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getEvents } from "./api.js";
+﻿import { beforeEach, describe, expect, it, vi } from "vitest";
+import { bookTickets, getEvents } from "./api.js";
 
 // A tiny stand-in for the browser's localStorage, so the tests run without a browser.
 function fakeStorage(items) {
@@ -65,5 +65,41 @@ describe("getEvents", () => {
     expect(address).toContain("name=rock");
     expect(address).toContain("min_price=0");
     expect(address).toContain("category=concert");
+  });
+});
+
+describe("bookTickets", () => {
+  beforeEach(() => {
+    vi.stubGlobal("localStorage", fakeStorage({ token: "abc", role: "user" }));
+  });
+
+  it("sends the number of tickets to the book address with the saved token and returns the booking", async () => {
+    const booking = { id: 7, event_id: 3, tickets: 2, total_price: 3000, status: "confirmed" };
+    const fetchMock = vi.fn().mockResolvedValue(fakeResponse(201, booking));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await bookTickets(3, 2);
+
+    expect(result).toEqual(booking);
+    const [address, options] = fetchMock.mock.calls[0];
+    expect(address).toContain("/api/events/3/book");
+    expect(options.method).toBe("POST");
+    expect(JSON.parse(options.body)).toEqual({ tickets: 2 });
+    expect(options.headers.Authorization).toBe("Bearer abc");
+  });
+
+  it("throws the plain message from the backend when the booking is refused", async () => {
+    const refused = fakeResponse(400, { detail: "Not enough seats available" });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(refused));
+
+    await expect(bookTickets(3, 50)).rejects.toThrow("Not enough seats available");
+  });
+
+  it("clears the login and asks to log in again when the token is rejected", async () => {
+    const rejected = fakeResponse(401, { detail: "Invalid token" });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(rejected));
+
+    await expect(bookTickets(3, 1)).rejects.toThrow("Please log in again.");
+    expect(localStorage.getItem("token")).toBeNull();
   });
 });
