@@ -108,3 +108,19 @@ class EventResponse(BaseModel):
     starts_at: AwareDatetime
     price: int
     seats_available: int
+
+
+class BookingRequest(BaseModel):
+    # StrictInt rejects values like 2.5, "2" and true.
+    tickets: StrictInt = Field(ge=1)
+
+
+class BookingResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    event_id: int
+    tickets: int
+    total_price: int
+    booked_at: AwareDatetime
+    status: str

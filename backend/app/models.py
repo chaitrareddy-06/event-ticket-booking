@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime
+from sqlalchemy import DateTime, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import TypeDecorator
 
@@ -40,3 +40,16 @@ class Event(Base):
     starts_at: Mapped[datetime] = mapped_column(UTCDateTime)
     price: Mapped[int]
     seats_available: Mapped[int]
+
+
+class Booking(Base):
+    __tablename__ = "bookings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id"))
+    tickets: Mapped[int]
+    # Stored, so a later price change does not alter old bookings.
+    total_price: Mapped[int]
+    booked_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    status: Mapped[str] = mapped_column(default="confirmed")
