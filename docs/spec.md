@@ -225,3 +225,6 @@ These are listed as future improvements in the README.
 - If a search finds nothing, the page says: No events match your search.
 - A Clear filters button empties all the boxes and shows all categories again.
 - If the minimum price is more than the maximum, or the From date is after the To date, the page shows the plain message from the backend.
+- The search area is one slim row with the Name box, the Venue box, a Search button and a Clear filters button, placed above the Upcoming events list and right under its heading.
+- The minimum and maximum price and the From and To dates are hidden at first. A More filters button shows them, and pressing it again hides them.
+- Hiding the price and date boxes does not empty them. What was typed stays there, and Search still uses it.
