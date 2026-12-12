@@ -212,3 +212,4 @@ These are listed as future improvements in the README.
 - Website cannot reach the backend: "We could not reach Sandadi. Please check your connection and try again."
 - Anything unexpected: "Something went wrong. Please try again."
 - Messages the backend already words plainly are shown unchanged.
+- After sign up, the person is logged in automatically and sent to the home page.
