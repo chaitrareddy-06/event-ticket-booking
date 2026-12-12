@@ -124,3 +124,8 @@ class BookingResponse(BaseModel):
     total_price: int
     booked_at: AwareDatetime
     status: str
+
+
+class AddSeatsRequest(BaseModel):
+    # StrictInt rejects values like 2.5, "50" and true.
+    seats: StrictInt = Field(ge=1)

@@ -75,3 +75,17 @@ def cancel_booking(db: Session, user: User, booking_id: int) -> Booking:
     # The status change and the seats coming back are saved together, or not at all.
     db.commit()
     return booking
+
+
+def add_seats(db: Session, event_id: int, seats: int) -> Event:
+    event = find_event(db, event_id)
+    if has_started(event.starts_at):
+        raise EventAlreadyStarted
+    # The database adds the seats itself, so two admins adding at the same moment both count.
+    db.execute(
+        update(Event)
+        .where(Event.id == event_id)
+        .values(seats_available=Event.seats_available + seats)
+    )
+    db.commit()
+    return event

@@ -2,10 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app import booking_service, event_service
-from app.auth_dependencies import get_current_user
+from app.auth_dependencies import get_current_user, require_admin
 from app.database import get_db
 from app.models import User
-from app.schemas import BookingRequest, BookingResponse
+from app.schemas import AddSeatsRequest, BookingRequest, BookingResponse, EventResponse
 
 router = APIRouter(prefix="/api")
 
@@ -47,3 +47,19 @@ def cancel_booking(
         )
     except booking_service.BookingAlreadyCancelled:
         raise HTTPException(409, "This booking is already cancelled.")
+
+
+@router.post(
+    "/events/{event_id}/add-seats",
+    response_model=EventResponse,
+    dependencies=[Depends(require_admin)],
+)
+def add_seats(event_id: int, request: AddSeatsRequest, db: Session = Depends(get_db)):
+    try:
+        return booking_service.add_seats(db, event_id, request.seats)
+    except event_service.EventNotFound:
+        raise HTTPException(404, "Event not found")
+    except event_service.EventAlreadyStarted:
+        raise HTTPException(
+            400, "This event has already started, so seats can no longer be added."
+        )
