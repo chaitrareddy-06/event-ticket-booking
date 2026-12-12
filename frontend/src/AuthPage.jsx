@@ -53,7 +53,7 @@ export default function AuthPage({ isSignUp }) {
     <div className="relative min-h-screen overflow-hidden px-4 pt-28">
       <Decorations />
       <Link to="/" className="brand block text-center text-5xl">
-        Sandadi
+        EventWave
       </Link>
 
       {/* noValidate: we show our own plain messages instead of the browser's. */}

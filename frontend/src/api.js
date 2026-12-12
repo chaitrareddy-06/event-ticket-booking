@@ -3,7 +3,7 @@ import { buildSearchQuery } from "./eventSearch.js";
 
 // All calls to the backend live in this file.
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
-const UNREACHABLE = "We could not reach Sandadi. Please check your connection and try again.";
+const UNREACHABLE = "We could not reach EventWave. Please check your connection and try again.";
 const LOGIN_EXPIRED = "Please log in again.";
 const NOT_ADMIN = "This account is not an admin. Please use the User log in.";
 

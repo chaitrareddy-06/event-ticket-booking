@@ -12,7 +12,7 @@ export default function Welcome() {
       <Doodles />
 
       <h1 className="brand relative text-[clamp(4rem,17vw,12rem)] leading-none [text-shadow:0_6px_0_rgb(0_0_0/0.2)]">
-        Sandadi
+        EventWave
       </h1>
       <p className="relative mt-4 text-xl sm:text-2xl">Every Experience. One Destination.</p>
 
