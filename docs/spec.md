@@ -179,10 +179,10 @@ These are listed as future improvements in the README.
 - The script also adds 6 demo events across all 4 categories (some free, one with very few seats). Their dates are counted from today, so they are never in the past. An event whose code already exists is skipped, so nothing is added twice.
 - Tests never use the demo data.
 
-## Frontend design and decisions (Sandadi)
+## Frontend design and decisions (EventWave)
 
 ### Name and look
-- The app is called Sandadi. Tagline: "Every Experience. One Destination."
+- The app is called EventWave. Tagline: "Every Experience. One Destination."
 - Background is a vibrant cherry red (#D2042D), chosen after seeing the first soft version in the browser. The name and the main headline on red are white and bold. All other text is normal size and weight, so the page does not look messy.
 - Elegant string lights and small paper flags hang in the top corners only. They stay subtle.
 - Event cards use a light surface, so the small text is easy to read.
@@ -206,7 +206,7 @@ These are listed as future improvements in the README.
 - The log in page has two choices at the top, User and Admin. User is chosen at first. The Admin choice has no sign up link, because admins are made by the seed script.
 - Logging in with the User choice works as before and opens the home page, even for an admin account.
 - Logging in with the Admin choice opens the Admin page (/admin). If the account is not an admin, the person is not logged in and sees: This account is not an admin. Please use the User log in.
-- The Admin page is only for a logged-in admin. Someone who is not logged in is shown the welcome page, and a logged-in normal user is sent to the home page. Its top bar has the Sandadi name, which leads to the Admin page, and a Log out button.
+- The Admin page is only for a logged-in admin. Someone who is not logged in is shown the welcome page, and a logged-in normal user is sent to the home page. Its top bar has the EventWave name, which leads to the Admin page, and a Log out button.
 - The Admin page has an Add event button and lists the upcoming events. Each event has three buttons: Edit, Add seats and Delete.
 - Add event and Edit open a form on the same page, above the list. The form has the event code, name, venue, category, date and time, and price. Only Add event also has the seats. Edit starts with the current values. The form shows the timezone before the time is picked, as said above.
 - Add seats opens a small box on that event with a number (at least 1) and a button. After it works, the seats shown for that event go up.
@@ -231,7 +231,7 @@ These are listed as future improvements in the README.
 - Rule shown under the password box: "At least 8 characters, at most 72. Emojis and some symbols count as more than one."
 - Email typed wrongly: "Please enter a valid email address."
 - Password too short or too long: "Please check your password. It must have at least 8 characters and not be too long."
-- Website cannot reach the backend: "We could not reach Sandadi. Please check your connection and try again."
+- Website cannot reach the backend: "We could not reach EventWave. Please check your connection and try again."
 - Anything unexpected: "Something went wrong. Please try again."
 - Messages the backend already words plainly are shown unchanged.
 - After sign up, the person is logged in automatically and sent to the home page.
@@ -253,5 +253,5 @@ These are listed as future improvements in the README.
 - Clicking a category card opens the events page with that category chosen. The Upcoming events button opens the events page with All chosen.
 - The events page has its own address, and the chosen category is part of it, so a refresh keeps the category.
 - At the top of the events page is a row of small buttons: All, Concert, Conference, Sports, Theatre. The chosen one looks highlighted. Choosing one shows only that category, and All shows every category.
-- The events page keeps the slim search row and the events list, and the Sandadi name in the top bar leads back to the home page.
+- The events page keeps the slim search row and the events list, and the EventWave name in the top bar leads back to the home page.
 - Someone who is not logged in and opens the events page address is shown the welcome page.
