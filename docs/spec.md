@@ -217,5 +217,5 @@ These are listed as future improvements in the README.
 - On the logged-in page, clicking a category card shows only that category's events below the cards. Clicking the same card again shows all upcoming events.
 - If the login has expired (the backend answers 401 while a token is saved), the website clears the token and goes to the log in page with the message: Please log in again.
 - Events show the price in rupees with the rupee sign, and the word Free when the price is 0.
-- Events show the date and time in the visitor's own timezone, with the timezone name (for example: Sat 20 Dec 2026, 7:00 PM IST).
+- Events show the date and time in the visitor's own timezone, with the timezone name (for example: Sun 20 Dec 2026, 7:00 PM IST).
 - When there are no upcoming events to show, the page says: There are no upcoming events here yet.

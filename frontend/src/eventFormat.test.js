@@ -16,11 +16,11 @@ describe("formatEventTime", () => {
   const startsAt = "2026-12-20T13:30:00Z";
 
   it("shows the time in the given timezone, with the timezone name", () => {
-    expect(formatEventTime(startsAt, "Asia/Kolkata")).toBe("Sat 20 Dec 2026, 7:00 PM IST");
+    expect(formatEventTime(startsAt, "Asia/Kolkata")).toBe("Sun 20 Dec 2026, 7:00 PM IST");
   });
 
   it("changes the time when the timezone changes", () => {
-    expect(formatEventTime(startsAt, "UTC")).toBe("Sat 20 Dec 2026, 1:30 PM UTC");
+    expect(formatEventTime(startsAt, "UTC")).toBe("Sun 20 Dec 2026, 1:30 PM UTC");
   });
 });
 
