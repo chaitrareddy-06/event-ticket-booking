@@ -203,3 +203,12 @@ These are listed as future improvements in the README.
 ### Frontend tests (small and meaningful)
 - Vitest and React Testing Library, only for the key logic: the ticket stepper and live total, turning technical errors into plain words, the date and timezone conversion, Book disabled when sold out or started, Cancel only when allowed.
 - No test for every component (time versus coverage trade-off). Frontend tests are reported in a separate section of the test report.
+
+## Sign up and Log in messages
+
+- Rule shown under the password box: "At least 8 characters, at most 72. Emojis and some symbols count as more than one."
+- Email typed wrongly: "Please enter a valid email address."
+- Password too short or too long: "Please check your password. It must have at least 8 characters and not be too long."
+- Website cannot reach the backend: "We could not reach Sandadi. Please check your connection and try again."
+- Anything unexpected: "Something went wrong. Please try again."
+- Messages the backend already words plainly are shown unchanged.
