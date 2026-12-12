@@ -52,6 +52,11 @@ export function getEvents(filters = {}) {
   return call("GET", path, undefined, true);
 }
 
+// Books tickets for one event. The backend sends back the booking.
+export function bookTickets(eventId, tickets) {
+  return call("POST", `/api/events/${eventId}/book`, { tickets }, true);
+}
+
 export function isLoggedIn() {
   return localStorage.getItem("token") !== null;
 }
