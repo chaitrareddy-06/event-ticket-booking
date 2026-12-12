@@ -1,0 +1,168 @@
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from threading import Barrier
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from app import models
+from app.main import app
+
+client = TestClient(app)
+
+
+@pytest.fixture
+def user_headers():
+    account = {"email": "buyer@example.com", "password": "secret123"}
+    client.post("/api/auth/register", json=account)
+    token = client.post("/api/auth/login", json=account).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+def insert_event(test_database, seats=100, starts_in_days=30):
+    """Save an event directly in the database and return its id."""
+    with test_database() as db:
+        event = models.Event(
+            code="ROCK01",
+            name="Rock Night",
+            venue="City Hall",
+            category="concert",
+            starts_at=datetime.now(timezone.utc) + timedelta(days=starts_in_days),
+            price=500,
+            seats_available=seats,
+        )
+        db.add(event)
+        db.commit()
+        return event.id
+
+
+def seats_left(test_database, event_id):
+    with test_database() as db:
+        return db.get(models.Event, event_id).seats_available
+
+
+def book(event_id, headers, body):
+    return client.post(f"/api/events/{event_id}/book", json=body, headers=headers)
+
+
+def test_booking_needs_login(test_database):
+    event_id = insert_event(test_database)
+
+    response = book(event_id, {}, {"tickets": 2})
+
+    assert response.status_code == 401
+
+
+def test_booking_reduces_seats(test_database, user_headers):
+    event_id = insert_event(test_database)
+
+    response = book(event_id, user_headers, {"tickets": 2})
+
+    assert response.status_code == 201
+    booking = response.json()
+    assert booking["event_id"] == event_id
+    assert booking["tickets"] == 2
+    assert booking["total_price"] == 1000
+    assert booking["status"] == "confirmed"
+    assert booking["booked_at"]
+    assert seats_left(test_database, event_id) == 98
+
+
+def test_booking_is_stored_and_keeps_its_price(test_database, user_headers):
+    event_id = insert_event(test_database)
+    book(event_id, user_headers, {"tickets": 2})
+
+    with test_database() as db:
+        db.get(models.Event, event_id).price = 900
+        db.commit()
+        stored = db.scalars(select(models.Booking)).one()
+        buyer = db.scalars(select(models.User)).one()
+
+        assert stored.user_id == buyer.id
+        assert stored.event_id == event_id
+        assert stored.total_price == 1000
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"tickets": 0},
+        {"tickets": -1},
+        {"tickets": 2.5},
+        {"tickets": "2"},
+        {"tickets": True},
+        {"tickets": None},
+        {},
+    ],
+)
+def test_invalid_ticket_count_is_rejected(test_database, user_headers, body):
+    event_id = insert_event(test_database)
+
+    response = book(event_id, user_headers, body)
+
+    assert response.status_code == 422
+    assert seats_left(test_database, event_id) == 100
+
+
+def test_cannot_book_more_than_available(test_database, user_headers):
+    event_id = insert_event(test_database, seats=3)
+
+    response = book(event_id, user_headers, {"tickets": 4})
+
+    assert response.status_code == 409
+    assert seats_left(test_database, event_id) == 3
+
+
+def test_can_book_all_remaining_seats(test_database, user_headers):
+    event_id = insert_event(test_database, seats=3)
+
+    response = book(event_id, user_headers, {"tickets": 3})
+
+    assert response.status_code == 201
+    assert seats_left(test_database, event_id) == 0
+
+
+def test_same_user_can_book_twice(test_database, user_headers):
+    event_id = insert_event(test_database)
+
+    first = book(event_id, user_headers, {"tickets": 1})
+    second = book(event_id, user_headers, {"tickets": 2})
+
+    assert first.status_code == 201
+    assert second.status_code == 201
+    assert seats_left(test_database, event_id) == 97
+
+
+def test_cannot_book_a_started_event(test_database, user_headers):
+    event_id = insert_event(test_database, starts_in_days=-1)
+
+    response = book(event_id, user_headers, {"tickets": 1})
+
+    assert response.status_code == 400
+    assert seats_left(test_database, event_id) == 100
+
+
+def test_cannot_book_an_unknown_event(user_headers):
+    response = book(999, user_headers, {"tickets": 1})
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found"
+
+
+def test_simultaneous_bookings_never_oversell(test_database, user_headers):
+    event_id = insert_event(test_database, seats=5)
+    buyers = 10
+    # The barrier holds every thread until all are ready, so they start together.
+    start_together = Barrier(buyers)
+
+    def try_to_book(_):
+        start_together.wait()
+        return book(event_id, user_headers, {"tickets": 1}).status_code
+
+    with ThreadPoolExecutor(max_workers=buyers) as pool:
+        results = list(pool.map(try_to_book, range(buyers)))
+
+    assert results.count(201) == 5
+    assert results.count(409) == 5
+    assert seats_left(test_database, event_id) == 0
