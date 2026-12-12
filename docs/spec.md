@@ -155,3 +155,13 @@ These are listed as future improvements in the README.
 - Messages:
   - Event missing (404): Event not found
   - Event started (400): This event has already started, so seats can no longer be added.
+
+
+## Seed script (admin and demo data)
+
+- Run from the backend folder with `python -m app.seed`. It is never run automatically.
+- The first admin comes from `.env`: `ADMIN_EMAIL` and `ADMIN_PASSWORD`. If either is missing, the script stops with a plain message and creates nothing.
+- The admin email is saved in lowercase. The password follows the same rules as registration (at least 8 characters, at most 72 bytes).
+- Running the script twice is safe. If the email is already registered, the script only makes sure that account has the admin role and does not change its password.
+- The script also adds 6 demo events across all 4 categories (some free, one with very few seats). Their dates are counted from today, so they are never in the past. An event whose code already exists is skipped, so nothing is added twice.
+- Tests never use the demo data.
