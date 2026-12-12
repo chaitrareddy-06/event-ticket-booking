@@ -232,3 +232,4 @@ These are listed as future improvements in the README.
 - The events page has its own address, and the chosen category is part of it, so a refresh keeps the category.
 - At the top of the events page is a row of small buttons: All, Concert, Conference, Sports, Theatre. The chosen one looks highlighted. Choosing one shows only that category, and All shows every category.
 - The events page keeps the slim search row and the events list, and the Sandadi name in the top bar leads back to the home page.
+- Someone who is not logged in and opens the events page address is shown the welcome page.
