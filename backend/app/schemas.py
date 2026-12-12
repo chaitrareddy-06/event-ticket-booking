@@ -66,7 +66,9 @@ EventCode = Annotated[
 ]
 
 
-class EventCreate(BaseModel):
+class EventDetails(BaseModel):
+    """The fields an admin can both set and later edit."""
+
     code: EventCode
     name: RequiredText
     venue: RequiredText
@@ -75,6 +77,10 @@ class EventCreate(BaseModel):
     starts_at: AwareDatetime
     # StrictInt rejects values like 99.5, "5" and true.
     price: StrictInt = Field(ge=0)
+
+
+class EventCreate(EventDetails):
+    # Only creation takes a seat count. An update that sends one has it ignored.
     seats_available: StrictInt = Field(ge=1)
 
 
