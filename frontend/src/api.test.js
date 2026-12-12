@@ -1,5 +1,16 @@
 ﻿import { beforeEach, describe, expect, it, vi } from "vitest";
-import { bookTickets, cancelBooking, getEvents, getMyBookings } from "./api.js";
+import {
+  addSeats,
+  bookTickets,
+  cancelBooking,
+  createEvent,
+  deleteEvent,
+  getEvents,
+  getMyBookings,
+  isAdmin,
+  login,
+  updateEvent,
+} from "./api.js";
 
 // A tiny stand-in for the browser's localStorage, so the tests run without a browser.
 function fakeStorage(items) {
@@ -145,5 +156,93 @@ describe("cancelBooking", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(refused));
 
     await expect(cancelBooking(7)).rejects.toThrow("This booking is already cancelled.");
+  });
+});
+
+describe("isAdmin", () => {
+  it("is true when the saved role is admin", () => {
+    vi.stubGlobal("localStorage", fakeStorage({ token: "abc", role: "admin" }));
+    expect(isAdmin()).toBe(true);
+  });
+
+  it("is false for a normal user", () => {
+    vi.stubGlobal("localStorage", fakeStorage({ token: "abc", role: "user" }));
+    expect(isAdmin()).toBe(false);
+  });
+});
+
+describe("login with the Admin choice", () => {
+  it("does not keep the login when the account is not an admin", async () => {
+    vi.stubGlobal("localStorage", fakeStorage({}));
+    const answer = { access_token: "abc", role: "user" };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(fakeResponse(200, answer)));
+
+    await expect(login("a@b.com", "password1", true)).rejects.toThrow(
+      "This account is not an admin. Please use the User log in.",
+    );
+    expect(localStorage.getItem("token")).toBeNull();
+  });
+});
+
+describe("admin calls", () => {
+  beforeEach(() => {
+    vi.stubGlobal("localStorage", fakeStorage({ token: "abc", role: "admin" }));
+  });
+
+  it("createEvent sends the event to the events address with the saved token", async () => {
+    const event = { code: "EV-1", name: "Rock Night", seats: 50 };
+    const fetchMock = vi.fn().mockResolvedValue(fakeResponse(201, { id: 9, ...event }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await createEvent(event);
+
+    const [address, options] = fetchMock.mock.calls[0];
+    expect(address).toMatch(/\/api\/events$/);
+    expect(options.method).toBe("POST");
+    expect(JSON.parse(options.body)).toEqual(event);
+    expect(options.headers.Authorization).toBe("Bearer abc");
+  });
+
+  it("updateEvent sends the changes to that event with PUT", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(fakeResponse(200, { id: 9 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await updateEvent(9, { name: "New name" });
+
+    const [address, options] = fetchMock.mock.calls[0];
+    expect(address).toContain("/api/events/9");
+    expect(options.method).toBe("PUT");
+    expect(JSON.parse(options.body)).toEqual({ name: "New name" });
+  });
+
+  it("deleteEvent sends DELETE for that event", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(fakeResponse(200, {}));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await deleteEvent(9);
+
+    const [address, options] = fetchMock.mock.calls[0];
+    expect(address).toContain("/api/events/9");
+    expect(options.method).toBe("DELETE");
+    expect(options.headers.Authorization).toBe("Bearer abc");
+  });
+
+  it("deleteEvent throws the plain message when the backend refuses", async () => {
+    const refused = fakeResponse(409, { detail: "This event has bookings and cannot be deleted." });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(refused));
+
+    await expect(deleteEvent(9)).rejects.toThrow("This event has bookings and cannot be deleted.");
+  });
+
+  it("addSeats sends the number of seats to the add-seats address", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(fakeResponse(200, { id: 9 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await addSeats(9, 25);
+
+    const [address, options] = fetchMock.mock.calls[0];
+    expect(address).toContain("/api/events/9/add-seats");
+    expect(options.method).toBe("POST");
+    expect(JSON.parse(options.body)).toEqual({ seats: 25 });
   });
 });
