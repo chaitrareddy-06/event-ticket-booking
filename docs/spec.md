@@ -214,3 +214,5 @@ These are listed as future improvements in the README.
 - Messages the backend already words plainly are shown unchanged.
 - After sign up, the person is logged in automatically and sent to the home page.
 - Visitors see a welcome page (big name, drawings, log in, sign up). Category cards and events appear only after log in.
+- On the logged-in page, clicking a category card shows only that category's events below the cards. Clicking the same card again shows all upcoming events.
+- If the login has expired (the backend answers 401 while a token is saved), the website clears the token and goes to the log in page with the message: Please log in again.
