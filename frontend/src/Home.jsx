@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { isLoggedIn, logout } from "./api.js";
 import Decorations from "./Decorations.jsx";
+import EventList from "./EventList.jsx";
 import Reveal from "./Reveal.jsx";
 import Welcome from "./Welcome.jsx";
 
@@ -13,12 +14,19 @@ const CATEGORIES = [
 
 export default function Home() {
   const [loggedIn, setLoggedIn] = useState(isLoggedIn);
+  // null means all categories.
+  const [category, setCategory] = useState(null);
 
   if (!loggedIn) return <Welcome />;
 
   function handleLogout() {
     logout();
     setLoggedIn(false);
+  }
+
+  // Clicking the chosen card again shows all events.
+  function toggleCategory(id) {
+    setCategory(category === id ? null : id);
   }
 
   return (
@@ -37,24 +45,36 @@ export default function Home() {
 
       <h1 className="py-10 text-center text-3xl font-bold">What are you in the mood for?</h1>
 
-      <main className="mx-auto grid max-w-6xl gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {CATEGORIES.map((category) => (
-          <Reveal key={category.id}>
-            <article className="group h-full overflow-hidden rounded-2xl bg-white text-gray-800 shadow-lg transition duration-300 hover:-translate-y-2 hover:shadow-2xl">
-              <div className="h-48 overflow-hidden">
-                <img
-                  src={`/images/${category.id}.jpg`}
-                  alt={category.title}
-                  className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
-                />
-              </div>
-              <div className="p-4">
-                <h2 className="text-lg font-semibold">{category.title}</h2>
-                <p className="text-sm">{category.line}</p>
-              </div>
-            </article>
-          </Reveal>
-        ))}
+      <main className="relative mx-auto max-w-6xl">
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {CATEGORIES.map((item) => (
+            <Reveal key={item.id}>
+              <button
+                type="button"
+                aria-pressed={category === item.id}
+                onClick={() => toggleCategory(item.id)}
+                className={`group block h-full w-full overflow-hidden rounded-2xl bg-white text-left text-gray-800 shadow-lg transition duration-300 hover:-translate-y-2 hover:shadow-2xl ${
+                  category === item.id ? "ring-4 ring-white" : ""
+                }`}
+              >
+                <span className="block h-48 overflow-hidden">
+                  <img
+                    src={`/images/${item.id}.jpg`}
+                    alt={item.title}
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-110"
+                  />
+                </span>
+                <span className="block p-4">
+                  <span className="block text-lg font-semibold">{item.title}</span>
+                  <span className="block text-sm">{item.line}</span>
+                </span>
+              </button>
+            </Reveal>
+          ))}
+        </div>
+
+        <h2 className="mt-14 text-center text-2xl font-bold">Upcoming events</h2>
+        <EventList category={category} />
       </main>
     </div>
   );

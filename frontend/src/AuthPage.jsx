@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { login, register } from "./api.js";
 import Decorations from "./Decorations.jsx";
 
@@ -10,7 +10,15 @@ export default function AuthPage({ isSignUp }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const location = useLocation();
+  // A message can come with the page change, for example: Please log in again.
+  const [error, setError] = useState(location.state?.message ?? "");
+
+  useEffect(() => {
+    // Remove the message from the browser history, so a refresh does not show it again.
+    if (location.state?.message) navigate(location.pathname, { replace: true, state: null });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [busy, setBusy] = useState(false);
   const title = isSignUp ? "Sign up" : "Log in";
 
