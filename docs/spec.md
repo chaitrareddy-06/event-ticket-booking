@@ -213,3 +213,4 @@ These are listed as future improvements in the README.
 - Anything unexpected: "Something went wrong. Please try again."
 - Messages the backend already words plainly are shown unchanged.
 - After sign up, the person is logged in automatically and sent to the home page.
+- Visitors see a welcome page (big name, drawings, log in, sign up). Category cards and events appear only after log in.

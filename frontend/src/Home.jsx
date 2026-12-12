@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { isLoggedIn, logout } from "./api.js";
 import Decorations from "./Decorations.jsx";
 import Reveal from "./Reveal.jsx";
+import Welcome from "./Welcome.jsx";
 
 const CATEGORIES = [
   { id: "concert", title: "Concerts", line: "Live music under the lights." },
@@ -11,10 +11,10 @@ const CATEGORIES = [
   { id: "theatre", title: "Theatre & Comedy", line: "Stage shows and big laughs." },
 ];
 
-const BUTTON = "rounded-full px-6 py-2 transition hover:-translate-y-0.5 hover:shadow-lg";
-
 export default function Home() {
   const [loggedIn, setLoggedIn] = useState(isLoggedIn);
+
+  if (!loggedIn) return <Welcome />;
 
   function handleLogout() {
     logout();
@@ -25,28 +25,17 @@ export default function Home() {
     <div className="relative min-h-screen overflow-hidden px-4 pb-16">
       <Decorations />
 
-      <nav className="relative flex justify-center gap-3 pt-24 sm:pt-6">
-        {loggedIn ? (
-          <button onClick={handleLogout} className={`${BUTTON} border border-white hover:bg-white/15`}>
-            Log out
-          </button>
-        ) : (
-          <>
-            <Link to="/login" className={`${BUTTON} border border-white hover:bg-white/15`}>
-              Log in
-            </Link>
-            <Link to="/signup" className={`${BUTTON} bg-white text-cherry`}>
-              Sign up
-            </Link>
-          </>
-        )}
+      <nav className="relative mx-auto flex max-w-6xl items-center justify-between pt-24">
+        <span className="brand text-3xl">Sandadi</span>
+        <button
+          onClick={handleLogout}
+          className="rounded-full border border-white px-6 py-2 transition hover:bg-white/15"
+        >
+          Log out
+        </button>
       </nav>
 
-      <header className="py-16 text-center">
-        <h1 className="text-6xl font-bold sm:text-8xl">Sandadi</h1>
-        <p className="mt-4 text-xl">Every Experience. One Destination.</p>
-        {loggedIn && <p className="mt-4">You are logged in.</p>}
-      </header>
+      <h1 className="py-10 text-center text-3xl font-bold">What are you in the mood for?</h1>
 
       <main className="mx-auto grid max-w-6xl gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {CATEGORIES.map((category) => (

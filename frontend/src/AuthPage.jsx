@@ -31,7 +31,7 @@ export default function AuthPage({ isSignUp }) {
   return (
     <div className="relative min-h-screen overflow-hidden px-4 pt-28">
       <Decorations />
-      <Link to="/" className="block text-center text-5xl font-bold">
+      <Link to="/" className="brand block text-center text-5xl">
         Sandadi
       </Link>
 
@@ -93,3 +93,4 @@ export default function AuthPage({ isSignUp }) {
     </div>
   );
 }
+
