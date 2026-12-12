@@ -252,3 +252,111 @@ def test_deleting_an_unknown_event_is_404(admin_headers):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Event not found"
+
+
+def search_codes(headers, **filters):
+    response = client.get("/api/events/search", params=filters, headers=headers)
+    assert response.status_code == 200
+    return [event["code"] for event in response.json()]
+
+
+def test_search_needs_a_token():
+    assert client.get("/api/events/search").status_code == 401
+
+
+def test_search_without_filters_shows_upcoming_events_soonest_first(test_database, user_headers):
+    insert_event(test_database, code="LATER01", starts_at=days_from_now(20))
+    insert_event(test_database, code="PAST01", starts_at=days_from_now(-1))
+    insert_event(test_database, code="SOON01", starts_at=days_from_now(5))
+
+    assert search_codes(user_headers) == ["SOON01", "LATER01"]
+
+
+def test_search_by_part_of_the_name_ignoring_capitals(test_database, user_headers):
+    insert_event(test_database, code="ROCK01", name="Rock Night")
+    insert_event(test_database, code="JAZZ01", name="Jazz Evening")
+
+    assert search_codes(user_headers, name="oCk") == ["ROCK01"]
+
+
+def test_search_by_part_of_the_venue_ignoring_capitals(test_database, user_headers):
+    insert_event(test_database, code="HALL01", venue="City Hall")
+    insert_event(test_database, code="PARK01", venue="Lake Park")
+
+    assert search_codes(user_headers, venue="hall") == ["HALL01"]
+
+
+def test_search_treats_percent_as_normal_text(test_database, user_headers):
+    insert_event(test_database)
+
+    assert search_codes(user_headers, name="%") == []
+
+
+def test_search_by_category(test_database, user_headers):
+    insert_event(test_database, code="ROCK01", category="concert")
+    insert_event(test_database, code="GAME01", category="sports")
+
+    assert search_codes(user_headers, category="sports") == ["GAME01"]
+
+
+def test_price_range_includes_both_ends(test_database, user_headers):
+    insert_event(test_database, code="CHEAP01", price=100)
+    insert_event(test_database, code="MID01", price=500)
+    insert_event(test_database, code="COSTLY01", price=900)
+
+    codes = search_codes(user_headers, min_price=100, max_price=500)
+
+    assert sorted(codes) == ["CHEAP01", "MID01"]
+
+
+def test_date_range_includes_both_ends_in_any_timezone(test_database, user_headers):
+    start, end = days_from_now(10), days_from_now(20)
+    insert_event(test_database, code="EARLY01", starts_at=days_from_now(5))
+    insert_event(test_database, code="FIRST01", starts_at=start)
+    insert_event(test_database, code="LAST01", starts_at=end)
+    insert_event(test_database, code="AFTER01", starts_at=days_from_now(25))
+    india = timezone(timedelta(hours=5, minutes=30))
+
+    codes = search_codes(
+        user_headers,
+        date_from=datetime.fromisoformat(start).astimezone(india).isoformat(),
+        date_to=datetime.fromisoformat(end).astimezone(india).isoformat(),
+    )
+
+    assert codes == ["FIRST01", "LAST01"]
+
+
+def test_search_filters_work_together(test_database, user_headers):
+    insert_event(test_database, code="ROCK01", name="Rock Night", price=500)
+    insert_event(test_database, code="ROCK02", name="Rock Gala", price=900)
+    insert_event(test_database, code="JAZZ01", name="Jazz Evening", price=500)
+
+    assert search_codes(user_headers, name="rock", max_price=600) == ["ROCK01"]
+
+
+def test_min_price_above_max_price_is_rejected(user_headers):
+    response = client.get(
+        "/api/events/search", params={"min_price": 500, "max_price": 100}, headers=user_headers
+    )
+
+    assert response.status_code == 400
+
+
+def test_date_from_after_date_to_is_rejected(user_headers):
+    response = client.get(
+        "/api/events/search",
+        params={"date_from": days_from_now(20), "date_to": days_from_now(10)},
+        headers=user_headers,
+    )
+
+    assert response.status_code == 400
+
+
+@pytest.mark.parametrize(
+    "filters",
+    [{"date_from": "2030-01-01T00:00:00"}, {"category": "picnic"}, {"min_price": "abc"}],
+)
+def test_search_rejects_badly_formed_filters(user_headers, filters):
+    response = client.get("/api/events/search", params=filters, headers=user_headers)
+
+    assert response.status_code == 422
