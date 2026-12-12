@@ -88,6 +88,12 @@ If `min_price > max_price` or `date_from > date_to`: 400.
 - If the login has expired while booking, the same rule as for the events list applies: the log in page with the message Please log in again.
 - On the logged-in pages the top bar has a My Bookings button at the top right, next to Log out. It opens the My Bookings page (built after booking).
 - Cancel button: shown only for confirmed bookings of events that have not started.
+- The My Bookings page has its own address (/bookings). Someone who is not logged in and opens it is shown the welcome page.
+- The page lists the logged-in user's bookings, newest first, one card for each. A card shows the event name, the venue, the event time, the number of tickets, the total price, the date and time of the booking, and the status (Confirmed or Cancelled).
+- While the bookings load, the page says Loading your bookings... If the user has no bookings, it says You have no bookings yet. and has a button to the events page. If loading fails, the plain message shows in red.
+- Pressing Cancel does not cancel at once. The card asks: Are you sure you want to cancel this booking? with two buttons, one to cancel it and one to keep it.
+- While the cancel is being sent, the buttons are disabled. After it works, the card stays in the list with the status Cancelled, the Cancel button disappears, and a green message says how many tickets were returned (for example: Booking cancelled. 2 tickets returned. Or: Booking cancelled. 1 ticket returned.).
+- If a cancel fails, the plain message from the backend shows in red on that card and nothing else changes. If the login has expired, the same rule as for the events list applies: the log in page with the message Please log in again.
 - Every API error is shown to the user as a clear message.
 
 ## 8. Out of scope (deliberately)
