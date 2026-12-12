@@ -126,6 +126,20 @@ class BookingResponse(BaseModel):
     status: str
 
 
+class MyBookingResponse(BaseModel):
+    """A booking together with the details of its event, for the My Bookings page."""
+
+    id: int
+    event_id: int
+    event_name: str
+    venue: str
+    starts_at: AwareDatetime
+    tickets: int
+    total_price: int
+    booked_at: AwareDatetime
+    status: str
+
+
 class AddSeatsRequest(BaseModel):
     # StrictInt rejects values like 2.5, "50" and true.
     seats: StrictInt = Field(ge=1)
