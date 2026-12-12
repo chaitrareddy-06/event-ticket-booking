@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models import Event
+from app.models import Booking, Event
 from app.schemas import EventCreate, EventDetails, EventSearch
 
 
@@ -25,6 +25,10 @@ class EventAlreadyStarted(Exception):
 
 
 class InvalidRange(Exception):
+    pass
+
+
+class EventHasBookings(Exception):
     pass
 
 
@@ -86,7 +90,12 @@ def update_event(db: Session, event_id: int, data: EventDetails) -> Event:
 
 
 def delete_event(db: Session, event_id: int) -> None:
-    db.delete(find_event(db, event_id))
+    event = find_event(db, event_id)
+    # Any booking, even a cancelled one, keeps the event, so booking history stays complete.
+    first_booking = db.scalar(select(Booking.id).where(Booking.event_id == event_id).limit(1))
+    if first_booking is not None:
+        raise EventHasBookings
+    db.delete(event)
     db.commit()
 
 

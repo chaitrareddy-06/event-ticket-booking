@@ -63,3 +63,5 @@ def delete_event(event_id: int, db: Session = Depends(get_db)):
         event_service.delete_event(db, event_id)
     except event_service.EventNotFound:
         raise HTTPException(404, NOT_FOUND)
+    except event_service.EventHasBookings:
+        raise HTTPException(409, "An event with bookings cannot be deleted")
