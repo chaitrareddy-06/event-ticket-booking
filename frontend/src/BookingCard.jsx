@@ -1,6 +1,7 @@
 ﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { cancelBooking, isLoggedIn } from "./api.js";
+import { cancelBooking } from "./api.js";
+import { redirectIfLoginExpired } from "./loginExpired.js";
 import { canCancel, cancelledMessage } from "./booking.js";
 import { formatEventTime, formatPrice } from "./eventFormat.js";
 
@@ -26,11 +27,7 @@ export default function BookingCard({ booking }) {
       setStatus("cancelled");
       setSuccess(cancelledMessage(booking.tickets));
     } catch (failure) {
-      // api.js has already removed the token when the login expired.
-      if (!isLoggedIn()) {
-        navigate("/login", { state: { message: failure.message } });
-        return;
-      }
+      if (redirectIfLoginExpired(failure, navigate)) return;
       setError(failure.message);
     } finally {
       setSending(false);

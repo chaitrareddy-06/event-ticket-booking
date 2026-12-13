@@ -1,6 +1,7 @@
 ﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { addSeats, deleteEvent, isLoggedIn } from "./api.js";
+import { addSeats, deleteEvent } from "./api.js";
+import { redirectIfLoginExpired } from "./loginExpired.js";
 import { formatEventTime, formatPrice } from "./eventFormat.js";
 
 const BUTTON = "rounded-full px-5 py-2 transition disabled:cursor-not-allowed disabled:opacity-50";
@@ -30,11 +31,7 @@ export default function AdminEventCard({ event, onEdit, onChanged }) {
       setSeatsText("");
       onChanged(doneMessage);
     } catch (failure) {
-      // api.js has already removed the token when the login expired.
-      if (!isLoggedIn()) {
-        navigate("/login", { state: { message: failure.message } });
-        return;
-      }
+      if (redirectIfLoginExpired(failure, navigate)) return;
       setError(failure.message);
     } finally {
       setSending(false);

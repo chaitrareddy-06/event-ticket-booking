@@ -1,6 +1,7 @@
 ﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { createEvent, isLoggedIn, updateEvent } from "./api.js";
+import { createEvent, updateEvent } from "./api.js";
+import { redirectIfLoginExpired } from "./loginExpired.js";
 import { eventPayload, eventToForm, newEventPayload, timezoneName } from "./adminEvent.js";
 
 const INPUT = "mt-1 w-full rounded-lg border border-gray-300 px-3 py-2";
@@ -36,11 +37,7 @@ export default function AdminEventForm({ event, onDone, onCancel }) {
         onDone("Event added.");
       }
     } catch (failure) {
-      // api.js has already removed the token when the login expired.
-      if (!isLoggedIn()) {
-        navigate("/login", { state: { message: failure.message } });
-        return;
-      }
+      if (redirectIfLoginExpired(failure, navigate)) return;
       setError(failure.message);
       setSending(false);
     }

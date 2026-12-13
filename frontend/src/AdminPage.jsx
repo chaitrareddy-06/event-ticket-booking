@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { getEvents, isAdmin, isLoggedIn, logout } from "./api.js";
+import { redirectIfLoginExpired } from "./loginExpired.js";
 import AdminEventCard from "./AdminEventCard.jsx";
 import AdminEventForm from "./AdminEventForm.jsx";
 import Decorations from "./Decorations.jsx";
@@ -31,11 +32,7 @@ export default function AdminPage() {
       })
       .catch((failure) => {
         if (ignore) return;
-        // api.js has already removed the token when the login expired.
-        if (!isLoggedIn()) {
-          navigate("/login", { state: { message: failure.message } });
-          return;
-        }
+        if (redirectIfLoginExpired(failure, navigate)) return;
         setError(failure.message);
       });
 

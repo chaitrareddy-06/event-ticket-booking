@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { getMyBookings, isLoggedIn, logout } from "./api.js";
+import { redirectIfLoginExpired } from "./loginExpired.js";
 import BookingCard from "./BookingCard.jsx";
 import Decorations from "./Decorations.jsx";
 import NavBar from "./NavBar.jsx";
@@ -24,11 +25,7 @@ export default function BookingsPage() {
       })
       .catch((failure) => {
         if (ignore) return;
-        // api.js has already removed the token when the login expired.
-        if (!isLoggedIn()) {
-          navigate("/login", { state: { message: failure.message } });
-          return;
-        }
+        if (redirectIfLoginExpired(failure, navigate)) return;
         setError(failure.message);
       });
 

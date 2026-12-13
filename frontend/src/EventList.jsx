@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getEvents, isLoggedIn } from "./api.js";
+import { getEvents } from "./api.js";
+import { redirectIfLoginExpired } from "./loginExpired.js";
 import EventCard from "./EventCard.jsx";
 import { buildSearchQuery } from "./eventSearch.js";
 
@@ -23,11 +24,7 @@ export default function EventList({ category, filters }) {
       })
       .catch((failure) => {
         if (ignore) return;
-        // api.js has already removed the token when the login expired.
-        if (!isLoggedIn()) {
-          navigate("/login", { state: { message: failure.message } });
-          return;
-        }
+        if (redirectIfLoginExpired(failure, navigate)) return;
         setError(failure.message);
       });
 
