@@ -36,6 +36,12 @@ def has_started(starts_at: datetime) -> bool:
     return starts_at <= datetime.now(timezone.utc)
 
 
+
+def ensure_not_started(event: Event) -> None:
+    # An event that starts exactly now counts as started.
+    if has_started(event.starts_at):
+        raise EventAlreadyStarted
+
 def create_event(db: Session, data: EventCreate) -> Event:
     if has_started(data.starts_at):
         raise EventInThePast
@@ -79,8 +85,7 @@ def check_ranges(filters: EventSearch) -> None:
 def update_event(db: Session, event_id: int, data: EventDetails) -> Event:
     event = find_event(db, event_id)
     # A started event is frozen, so old bookings cannot become cancellable again.
-    if has_started(event.starts_at):
-        raise EventAlreadyStarted
+    ensure_not_started(event)
     if has_started(data.starts_at):
         raise EventInThePast
     for field, value in data.model_dump().items():

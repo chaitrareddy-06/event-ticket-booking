@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.event_service import EventAlreadyStarted, find_event, has_started
+from app.event_service import ensure_not_started, find_event
 from app.models import Booking, Event, User
 
 
@@ -13,8 +13,7 @@ class NotEnoughSeats(Exception):
 
 def book_tickets(db: Session, user: User, event_id: int, tickets: int) -> Booking:
     event = find_event(db, event_id)
-    if has_started(event.starts_at):
-        raise EventAlreadyStarted
+    ensure_not_started(event)
     # One statement checks and takes the seats, so two buyers cannot both get the last one.
     result = db.execute(
         update(Event)
@@ -56,8 +55,7 @@ def cancel_booking(db: Session, user: User, booking_id: int) -> Booking:
     if booking.user_id != user.id:
         raise NotYourBooking
     event = find_event(db, booking.event_id)
-    if has_started(event.starts_at):
-        raise EventAlreadyStarted
+    ensure_not_started(event)
     # One statement means "cancel only if it is still confirmed". If two requests
     # arrive together, only one can change the row, so the seats return only once.
     result = db.execute(
@@ -104,8 +102,7 @@ def my_bookings(db: Session, user: User) -> list[dict]:
 
 def add_seats(db: Session, event_id: int, seats: int) -> Event:
     event = find_event(db, event_id)
-    if has_started(event.starts_at):
-        raise EventAlreadyStarted
+    ensure_not_started(event)
     # The database adds the seats itself, so two admins adding at the same moment both count.
     db.execute(
         update(Event)
