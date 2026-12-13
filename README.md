@@ -5,7 +5,7 @@ EventWave is a full-stack event ticket booking app, built for the Incubyte "TDD 
 - **Backend:** Python, FastAPI, SQLite (a real database file), JWT log in.
 - **Frontend:** React, Vite, Tailwind CSS (a single-page app).
 - **Tests:** 117 backend tests (97% coverage) and 64 frontend tests, all passing.
-- **Method:** test-driven development. The git history shows the Red, Green and Refactor steps as separate commits.
+- **Method:** test-driven development. The git history shows the Red (`test:`) and Green (`feat:`) steps as separate commits. The Refactor step was mostly skipped while I built, and I added two `refactor:` commits at the end (see How this was built).
 
 ## What it does
 
@@ -129,7 +129,7 @@ The full output is saved in [docs/test-report-backend.txt](docs/test-report-back
 
 ## How this was built
 
-I worked in this order every time: decide, write the rule in `docs/spec.md` (`docs:` commit), write failing tests (`test:` commit, Red), write the code that makes them pass (`feat:` commit, Green), then tidy up (`refactor:` commit). The commit history shows this pattern. Every commit where an AI helped ends with a `Co-authored-by` line.
+I worked in this order every time: decide, write the rule in `docs/spec.md` (`docs:` commit), write failing tests (`test:` commit, Red), write the code that makes them pass (`feat:` commit, Green), then tidy up. The first three steps (spec, failing tests, code) were followed every time and show in the commit history. The tidy-up (Refactor) step was mostly skipped while I was building. When I checked my history against the assignment I saw there were no `refactor:` commits, so at the end I added two: one moves the repeated already-started check in the backend into one helper (`ensure_not_started`), and one moves the repeated expired-login redirect in the frontend into one helper (`redirectIfLoginExpired`). Their proof is that the existing tests still passed (117 backend, 64 frontend), not a new Red step. So the Refactor step appears only in those two commits. Every commit where an AI helped ends with a `Co-authored-by` line.
 
 The design choices and their trade-offs are in [docs/decisions.md](docs/decisions.md).
 
@@ -152,6 +152,7 @@ The design choices and their trade-offs are in [docs/decisions.md](docs/decision
 
 I kept these on purpose, because they show why I run the tests and paste the output every time:
 
+- The AI wrote the sentence saying I did a refactor step every time, and it was not true: the history had no `refactor:` commits. I found this when I checked the history against the assignment. The first script that tried to add the refactor changed nothing, and I saw it because git said there was nothing to commit. We then ran a stricter script that prints what it changed.
 - Claude wrote a test with the wrong weekday (20 December 2026 is a Sunday). The test failed, I pasted the failure, and Claude fixed the test and the example in the spec.
 - Claude's first booking spec block skipped silently, because its "safe to run twice" check matched an older line. I pasted the output, we saw that nothing was committed, and nothing wrong was saved.
 - Claude counted the frontend tests wrongly (29 instead of 41) and the commit `feat: add the booking rules and the bookTickets call (29 passed)` carries that wrong number. I did not rewrite the pushed commit, and the later commits have the right numbers.
