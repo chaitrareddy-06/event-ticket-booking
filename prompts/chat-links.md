@@ -28,3 +28,7 @@ These are public share links to every AI session I used for this assessment, exa
 ## ChatGPT (chatgpt.com), used only for the pictures
 
 21. https://chatgpt.com/share/6b1e3938-6a38-83ec-b61c-8a37472986ed
+
+## Claude, added at the end
+
+22. https://claude.ai/share/a732e509-02ce-49a6-a145-1ecbb924962f
