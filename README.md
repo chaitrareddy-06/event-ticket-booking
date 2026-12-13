@@ -4,8 +4,15 @@ EventWave is a full-stack event ticket booking app, built for the Incubyte "TDD 
 
 - **Backend:** Python, FastAPI, SQLite (a real database file), JWT log in.
 - **Frontend:** React, Vite, Tailwind CSS (a single-page app).
-- **Tests:** 117 backend tests (97% coverage) and 64 frontend tests, all passing.
+- **Tests:** 120 backend tests (97% coverage) and 64 frontend tests, all passing.
 - **Method:** test-driven development. The git history shows the Red (`test:`) and Green (`feat:`) steps as separate commits. The Refactor step was mostly skipped while I built, and I added two `refactor:` commits at the end (see How this was built).
+
+## Live demo
+
+- Website: https://event-ticket-booking-ecru.vercel.app
+- API documentation: https://eventwave-api.onrender.com/docs
+
+Both run on free plans (Vercel for the website, Render for the backend). The backend sleeps when nobody uses it, so the first load can take about a minute. The live database is a local file that is cleared when the backend restarts: the demo events come back, but new accounts and bookings are lost.
 
 ## What it does
 
@@ -88,7 +95,7 @@ Frontend:
 
 | Part | Result |
 |---|---|
-| Backend (pytest) | 117 passed, 97% coverage (506 statements, 17 not covered) |
+| Backend (pytest) | 120 passed, 97% coverage (511 statements, 17 not covered) |
 | Frontend (Vitest) | 64 passed in 6 files |
 
 The full output is saved in [docs/test-report-backend.txt](docs/test-report-backend.txt) and [docs/test-report-frontend.txt](docs/test-report-frontend.txt).
@@ -180,4 +187,3 @@ The AI chat history is in the `prompts/` folder. It lists every session I used f
 - A waitlist, payments, pagination, refresh tokens, email verification and seat maps.
 - Keeping the log in token in a httpOnly cookie, which is safer than localStorage.
 - Tests for the pages themselves (React Testing Library), and Docker.
-- A deployed version.
